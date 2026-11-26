@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { mutate as globalMutate } from "swr";
 import { supabase } from "@/lib/supabase";
 import type { User } from "@/lib/types";
@@ -16,6 +17,20 @@ export default function EditProfileModal({ user, onClose, onSaved }: Props) {
   const [email, setEmail] = useState(user.email);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // ポップアップ表示中は Esc で閉じ、背面のスクロールを止める
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,16 +65,24 @@ export default function EditProfileModal({ user, onClose, onSaved }: Props) {
     }
   }
 
-  return (
+  // ヘッダー（sticky + backdrop-blur）の内側に描画すると、fixed の基準が
+  // ヘッダーになり画面全体に表示されないため、body 直下にポータルで描画する
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-6 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-profile-title"
         className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 text-lg font-bold text-slate-800">
+        <h2
+          id="edit-profile-title"
+          className="mb-4 text-lg font-bold text-slate-800"
+        >
           プロフィール編集
         </h2>
 
@@ -76,6 +99,7 @@ export default function EditProfileModal({ user, onClose, onSaved }: Props) {
             </label>
             <input
               type="text"
+              autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none"
@@ -110,6 +134,7 @@ export default function EditProfileModal({ user, onClose, onSaved }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
