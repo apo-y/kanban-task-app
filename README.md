@@ -1,23 +1,26 @@
 # 看板ボード風タスク管理アプリ
 
-要件定義書（`../看板ボード風タスク管理アプリ　要件定義書.docx`）に基づいて実装した、Next.js + Supabase 製のカンバンボード風タスク管理アプリです。
+要件定義書 v1.1（`../看板ボード風タスク管理アプリ　要件定義書.docx`）に基づいて実装した、Next.js + Supabase 製のカンバンボード風タスク管理アプリです。
 
 ## 技術スタック
 
-- Next.js（App Router）/ TypeScript
+- Next.js（App Router）/ TypeScript（strict）
 - Tailwind CSS
-- Supabase（PostgreSQL・データ永続化・リアルタイム更新）
+- dnd-kit（ドラッグ&ドロップ。マウス・タッチ・キーボード対応）
+- Supabase（PostgreSQL・Auth・Realtime）、`@supabase/ssr`（セッションを Cookie で管理）
 
 ## 機能
 
-- タスクの追加・完了切り替え・削除（即削除）
-- 「未完了」「完了済み」の2カラムのカンバンボード表示、カード形式・ドラッグ&ドロップでの移動
-- ユーザー選択によるログイン／名前・メールアドレスでの新規登録／ログアウト、ログイン状態はローカルストレージで保持
-- プロフィール（名前・メールアドレス）の編集
-- アカウント削除（確認のため名前の入力が必要。そのユーザーのタスク・コメントも削除）
-- ユーザーごとのタスク分離（マルチユーザー対応）
-- タスクカードごとのコメント表示・追加
-- Supabase によるデータ永続化、複数タブ間のリアルタイム反映
+- タスクの追加・完了切り替え・削除（削除後 5 秒間は「元に戻す」で取り消し可能）
+- 「未完了」「完了済み」の 2 カラムのカンバンボード
+  - ドラッグ&ドロップでカラム間の移動・カラム内の並び替え（並び順は DB に保存）
+  - スマートフォンでは長押しでドラッグ開始、キーボードではスペースキーと矢印キーで操作
+- Supabase Auth によるメールアドレス＋パスワードの新規登録・ログイン・ログアウト
+- プロフィール編集（表示名・メールアドレス）、退会（タスク・コメントも削除）
+- RLS によるユーザーごとのデータ分離（他のユーザーのデータは API からも取得できない）
+- タスクカードごとのコメント表示・追加・削除（最新 3 件表示、「すべて表示」で展開）
+- 入力チェック（タスク名 200 文字、コメント 500 文字、表示名 50 文字、パスワード 8 文字以上）
+- 複数タブ・複数デバイス間のリアルタイム反映、保存失敗時は画面を元に戻してエラー表示
 
 ## セットアップ手順
 
@@ -29,12 +32,13 @@ npm install
 
 ### 2. Supabase プロジェクトを準備する
 
-1. [Supabase](https://supabase.com/) でアカウントを作成し、新しいプロジェクトを作成します。
-2. プロジェクトの `SQL Editor` を開き、[`supabase/schema.sql`](supabase/schema.sql) の内容を貼り付けて実行します。
-   - `users` / `tasks` / `comments` の3テーブルが作成されます。
-   - 全テーブルに RLS（Row Level Security）を有効化し、学習用として全操作を許可するポリシーを設定します。
-   - リアルタイム更新（`supabase_realtime` パブリケーション）を有効化します。
-   - 初期ユーザー（田中太郎・佐藤花子・山田次郎）を投入します。
+1. [Supabase](https://supabase.com/) でプロジェクトを作成します。
+2. `SQL Editor` を開き、[`supabase/schema.sql`](supabase/schema.sql) の内容を貼り付けて実行します。
+   - `profiles` / `tasks` / `comments` テーブル、トリガー、RLS ポリシー、Realtime 設定が作成されます。
+   - **旧バージョン（v1.0）の `users` / `tasks` / `comments` テーブルは削除されます。**
+3. `Authentication > Sign In / Providers > Email` で次のように設定します。
+   - **Confirm email をオフ**（登録後すぐにログインできるようにするため）
+   - **Minimum password length を 8**
 
 ### 3. 環境変数を設定する
 
@@ -49,9 +53,14 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
 ```
 
-`.env.local` は Git にコミットしないでください（`.gitignore` で除外済みです）。
+- `.env.local` は Git にコミットしないでください（`.gitignore` で除外済みです）。
+- **service_role キーは設定しないでください。** anon キーはブラウザに公開される前提のキーで、データの保護は RLS で行います。
 
-### 4. 開発サーバーを起動する
+### 4. テスト用アカウントを作成する
+
+アプリの「新規登録」から、動作確認用のアカウント（例: 田中太郎・佐藤花子・山田次郎）を作成します。パスワードはリポジトリにコミットせず、各自で管理してください。
+
+### 5. 開発サーバーを起動する
 
 ```bash
 npm run dev
@@ -59,12 +68,19 @@ npm run dev
 
 [http://localhost:3001](http://localhost:3001) を開いて動作を確認します。
 
-## 注意事項（要件定義書に基づく除外範囲）
+## DB の型定義について
 
-- メール確認（Confirm email）は無効化しています。
-- パスワードによる認証は行わず、ユーザーの選択（ドロップダウン）による簡易ログインです（`users` テーブルにパスワード列はありません）。
-- 本番環境へのデプロイ、CI/CD、テストコード、多言語対応、優先度・期限管理、ファイル添付機能は対象外です。
-- RLS は学習用に全操作を許可する設定です。本番公開する場合はより厳格な認証・認可が必要です。
+`src/lib/database.types.ts` は Supabase の型生成で作成したファイルです。`supabase/schema.sql` を変更したら、次のコマンドで作り直してください。
+
+```bash
+npx supabase gen types typescript --project-id <プロジェクトID> > src/lib/database.types.ts
+```
+
+## 注意事項（要件定義書の除外範囲）
+
+- メール確認（Confirm email）は無効化して使う前提です。本番では有効化が必要です。
+- パスワードリセット・パスワード変更、ソーシャルログイン、タスクの共有は対象外です。
+- 本番環境へのデプロイ、CI/CD、自動テスト、多言語対応、優先度・期限管理、ファイル添付は対象外です。
 
 ## ディレクトリ構成
 
@@ -75,18 +91,23 @@ src/
     page.tsx               # ログイン状態に応じて画面を切り替えるエントリーポイント
     globals.css            # Tailwind CSS の読み込みとベーススタイル
   components/
-    LoginScreen.tsx        # ログイン／新規登録
-    Header.tsx             # ヘッダー（ようこそ表示・プロフィール編集・ログアウト・アカウント削除）
-    EditProfileModal.tsx   # プロフィール（名前・メールアドレス）編集モーダル
-    DeleteAccountModal.tsx # アカウント削除の確認モーダル
-    KanbanBoard.tsx        # タスクの追加・更新・削除・リアルタイム購読
-    TaskColumn.tsx         # カラム（未完了／完了済み）とドロップ処理
-    TaskCard.tsx           # タスクカード（完了切り替え・削除・コメント・ドラッグ）
+    LoginScreen.tsx        # ログイン／新規登録（Supabase Auth）
+    Header.tsx             # ヘッダー（ようこそ表示・プロフィール編集・ログアウト・退会）
+    EditProfileModal.tsx   # プロフィール（表示名・メールアドレス）編集
+    DeleteAccountModal.tsx # 退会の確認
+    Modal.tsx              # モーダルの共通部品
+    FieldError.tsx         # 入力欄の下に出すエラーメッセージ
+    KanbanBoard.tsx        # タスクの追加・更新・削除・D&D・リアルタイム購読
+    TaskColumn.tsx         # カラム（未完了／完了済み）
+    TaskCard.tsx           # タスクカード（完了切り替え・削除・コメント）
   lib/
-    supabase.ts            # Supabase クライアント
-    board.ts               # データ取得（ユーザー一覧・タスクとコメント）
-    types.ts               # User / Task / Comment 型定義
-    useLocalUser.ts        # ログイン状態をローカルストレージで保持するフック
+    supabase.ts            # Supabase クライアント（@supabase/ssr）
+    database.types.ts      # Supabase の型生成で作成した DB の型
+    types.ts               # Profile / Task / Comment 型
+    board.ts               # データ取得（タスク・コメント・プロフィール）
+    useAuth.ts             # ログイン状態を購読するフック
+    validation.ts          # 入力チェック
+    position.ts            # 並び順（position）の計算
 supabase/
-  schema.sql               # テーブル・RLS・リアルタイム設定・初期データ
+  schema.sql               # テーブル・トリガー・RLS・Realtime 設定
 ```

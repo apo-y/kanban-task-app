@@ -1,81 +1,77 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
-import type { Comment, Task } from "@/lib/types";
+import { useDroppable } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { STATUS_LABEL, type Comment, type Task, type TaskStatus } from "@/lib/types";
 import TaskCard from "./TaskCard";
 
 type Props = {
-  title: string;
-  accentColor: string;
+  status: TaskStatus;
+  droppableId: string;
   tasks: Task[];
   comments: Record<string, Comment[]>;
+  currentUserId: string;
   onToggleComplete: (task: Task) => void;
-  onDelete: (taskId: string) => void;
-  onAddComment: (taskId: string, text: string) => void;
-  onDropTask: (taskId: string) => void;
+  onDelete: (task: Task) => void;
+  onAddComment: (taskId: string, body: string) => Promise<boolean>;
+  onDeleteComment: (comment: Comment) => void;
+};
+
+const ACCENT: Record<TaskStatus, string> = {
+  todo: "bg-amber-400",
+  done: "bg-emerald-400",
 };
 
 export default function TaskColumn({
-  title,
-  accentColor,
+  status,
+  droppableId,
   tasks,
   comments,
+  currentUserId,
   onToggleComplete,
   onDelete,
   onAddComment,
-  onDropTask,
+  onDeleteComment,
 }: Props) {
-  const [isDragOver, setIsDragOver] = useState(false);
-
-  function handleDragOver(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    setIsDragOver(true);
-  }
-
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    setIsDragOver(false);
-    const taskId = e.dataTransfer.getData("text/plain");
-    if (taskId) onDropTask(taskId);
-  }
+  const { setNodeRef, isOver } = useDroppable({ id: droppableId });
+  const title = STATUS_LABEL[status];
 
   return (
-    <div
-      onDragOver={handleDragOver}
-      onDragLeave={() => setIsDragOver(false)}
-      onDrop={handleDrop}
+    <section
+      aria-label={`${title}（${tasks.length}件）`}
       className={`flex flex-col rounded-2xl border bg-white transition ${
-        isDragOver
-          ? "border-indigo-300 bg-indigo-50/40 ring-2 ring-indigo-100"
-          : "border-slate-200"
+        isOver ? "border-indigo-300 ring-2 ring-indigo-100" : "border-slate-200"
       }`}
     >
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <h2 className="flex items-center gap-2 font-bold text-slate-700">
-          <span className={`h-2.5 w-2.5 rounded-full ${accentColor}`} />
-          {title}
+          <span className={`h-2.5 w-2.5 rounded-full ${ACCENT[status]}`} />
+          {title}（{tasks.length}）
         </h2>
-        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-500">
-          {tasks.length}
-        </span>
       </div>
-      <div className="flex min-h-[140px] flex-1 flex-col gap-3 p-4">
-        {tasks.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-400">
-            タスクはありません
-          </p>
-        )}
-        {tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            comments={comments[task.id] ?? []}
-            onToggleComplete={() => onToggleComplete(task)}
-            onDelete={() => onDelete(task.id)}
-            onAddComment={(text) => onAddComment(task.id, text)}
-          />
-        ))}
-      </div>
-    </div>
+      <SortableContext
+        id={droppableId}
+        items={tasks.map((t) => t.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div ref={setNodeRef} className="flex min-h-[140px] flex-1 flex-col gap-3 p-4">
+          {tasks.length === 0 && (
+            <p className="py-8 text-center text-sm text-slate-400">タスクはありません</p>
+          )}
+          {tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              comments={comments[task.id] ?? []}
+              currentUserId={currentUserId}
+              onToggleComplete={() => onToggleComplete(task)}
+              onDelete={() => onDelete(task)}
+              onAddComment={(body) => onAddComment(task.id, body)}
+              onDeleteComment={onDeleteComment}
+            />
+          ))}
+        </div>
+      </SortableContext>
+    </section>
   );
 }

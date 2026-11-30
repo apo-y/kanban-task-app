@@ -1,26 +1,52 @@
 "use client";
 
+import useSWR from "swr";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { useLocalUser } from "@/lib/useLocalUser";
+import { useAuth } from "@/lib/useAuth";
+import { fetchProfile } from "@/lib/board";
 import Header from "@/components/Header";
 import LoginScreen from "@/components/LoginScreen";
 import KanbanBoard from "@/components/KanbanBoard";
 
 export default function Home() {
-  const { user, login, logout } = useLocalUser();
-
   if (!isSupabaseConfigured) {
     return <SetupNotice />;
   }
+  return <App />;
+}
 
+function App() {
+  const { user, isLoading, sessionExpired, signOut } = useAuth();
+  const { data: profile } = useSWR(user ? ["profile", user.id] : null, () =>
+    fetchProfile(user!.id),
+  );
+
+  if (isLoading) {
+    return (
+      <main className="flex flex-1 items-center justify-center bg-white p-6">
+        <p className="text-slate-500">読み込み中...</p>
+      </main>
+    );
+  }
+
+  // 未ログインの場合はログイン画面を表示する（4.4）
   if (!user) {
-    return <LoginScreen onLogin={login} />;
+    return (
+      <LoginScreen
+        notice={sessionExpired ? "再度ログインしてください" : undefined}
+      />
+    );
   }
 
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-white">
-      <Header user={user} onLogout={logout} onUserUpdate={login} />
-      <KanbanBoard currentUser={user} />
+      <Header
+        userId={user.id}
+        email={user.email ?? ""}
+        displayName={profile?.display_name ?? ""}
+        onLogout={signOut}
+      />
+      <KanbanBoard userId={user.id} />
     </div>
   );
 }

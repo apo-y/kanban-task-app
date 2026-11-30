@@ -1,62 +1,105 @@
 "use client";
 
-import { useState, type DragEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { Comment, Task } from "@/lib/types";
+import { validateComment } from "@/lib/validation";
+import FieldError from "./FieldError";
 
 type Props = {
   task: Task;
   comments: Comment[];
+  currentUserId: string;
   onToggleComplete: () => void;
   onDelete: () => void;
-  onAddComment: (text: string) => void;
+  onAddComment: (body: string) => Promise<boolean>;
+  onDeleteComment: (comment: Comment) => void;
 };
+
+const VISIBLE_COMMENTS = 3;
+
+const dateFormat = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export default function TaskCard({
   task,
   comments,
+  currentUserId,
   onToggleComplete,
   onDelete,
   onAddComment,
+  onDeleteComment,
 }: Props) {
   const [commentText, setCommentText] = useState("");
+  const [commentError, setCommentError] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
-  function handleSubmitComment(e: FormEvent) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: task.id });
+
+  const isDone = task.status === "done";
+  const hiddenCount = Math.max(0, comments.length - VISIBLE_COMMENTS);
+  const shownComments = showAll ? comments : comments.slice(-VISIBLE_COMMENTS);
+  const errorId = `comment-error-${task.id}`;
+
+  async function handleSubmitComment(e: FormEvent) {
     e.preventDefault();
-    if (!commentText.trim()) return;
-    onAddComment(commentText);
-    setCommentText("");
-  }
+    const message = validateComment(commentText);
+    setCommentError(message);
+    if (message) return;
 
-  function handleDragStart(e: DragEvent<HTMLDivElement>) {
-    e.dataTransfer.setData("text/plain", task.id);
-    e.dataTransfer.effectAllowed = "move";
+    setIsSending(true);
+    const ok = await onAddComment(commentText);
+    setIsSending(false);
+    if (ok) setCommentText("");
   }
 
   return (
-    <div
-      draggable
-      onDragStart={handleDragStart}
-      className="cursor-grab rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm active:cursor-grabbing"
+    <article
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`rounded-xl border bg-white p-4 transition-shadow ${
+        isDragging
+          ? "border-dashed border-indigo-300 opacity-40"
+          : "border-slate-200 shadow-sm hover:border-slate-300 hover:shadow"
+      }`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`「${task.title}」をドラッグして移動`}
+          className="-ml-1 mt-0.5 shrink-0 cursor-grab touch-none rounded px-1 text-slate-300 hover:bg-slate-100 hover:text-slate-500 active:cursor-grabbing"
+        >
+          ⠿
+        </button>
         <input
           type="checkbox"
-          checked={task.completed}
+          checked={isDone}
           onChange={onToggleComplete}
           className="mt-1 h-4 w-4 shrink-0 accent-indigo-600"
-          aria-label="タスクを完了にする"
+          aria-label={isDone ? "未完了に戻す" : "完了にする"}
         />
         <p
           className={`flex-1 break-words text-sm leading-relaxed ${
-            task.completed ? "text-slate-400 line-through" : "text-slate-800"
+            isDone ? "text-slate-400 line-through" : "text-slate-800"
           }`}
         >
-          {task.text}
+          {task.title}
         </p>
         <button
           type="button"
           onClick={onDelete}
-          aria-label="タスクを削除"
+          aria-label={`「${task.title}」を削除`}
           className="shrink-0 rounded-full px-1.5 py-0.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
         >
           ×
@@ -67,33 +110,64 @@ export default function TaskCard({
         {comments.length === 0 ? (
           <p className="text-xs text-slate-400">コメントはありません</p>
         ) : (
-          <ul className="space-y-1.5">
-            {comments.map((c) => (
-              <li key={c.id} className="text-xs text-slate-600">
-                <span className="font-semibold text-slate-700">
-                  {c.author_name}
-                </span>
-                : {c.text}
-              </li>
-            ))}
-          </ul>
+          <>
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+                className="mb-1.5 text-xs font-medium text-indigo-600 hover:underline"
+              >
+                {showAll ? "最新3件のみ表示" : `すべて表示（${comments.length}件）`}
+              </button>
+            )}
+            <ul className="space-y-1.5">
+              {shownComments.map((c) => (
+                <li key={c.id} className="group rounded-md bg-slate-50 px-2.5 py-1.5 text-xs">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <span className="font-semibold text-slate-700">
+                      {c.author?.display_name ?? "（不明）"}
+                    </span>
+                    <time dateTime={c.created_at}>{dateFormat.format(new Date(c.created_at))}</time>
+                    {c.user_id === currentUserId && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteComment(c)}
+                        aria-label="コメントを削除"
+                        className="ml-auto rounded px-1 text-slate-400 hover:bg-red-50 hover:text-red-500"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-slate-700">{c.body}</p>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        <form onSubmit={handleSubmitComment} className="mt-2 flex gap-1.5">
-          <input
-            type="text"
-            value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
-            placeholder="コメントを追加..."
-            className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-indigo-400 focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-100"
-          >
-            追加
-          </button>
+        <form onSubmit={handleSubmitComment} className="mt-2" noValidate>
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="コメントを追加..."
+              aria-label={`「${task.title}」へのコメント`}
+              aria-invalid={Boolean(commentError)}
+              aria-describedby={errorId}
+              className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-indigo-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={isSending}
+              className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-100 disabled:opacity-50"
+            >
+              追加
+            </button>
+          </div>
+          <FieldError id={errorId} message={commentError} />
         </form>
       </div>
-    </div>
+    </article>
   );
 }

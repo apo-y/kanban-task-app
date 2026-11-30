@@ -1,24 +1,23 @@
-export type User = {
-  id: string;
-  name: string;
-  email: string;
-  created_at?: string;
+import type { Database } from "./database.types";
+
+type Tables = Database["public"]["Tables"];
+
+export type TaskStatus = "todo" | "done";
+
+export type Profile = Tables["profiles"]["Row"];
+
+export type Task = Omit<Tables["tasks"]["Row"], "status"> & {
+  status: TaskStatus;
 };
 
-export type Task = {
-  id: string;
-  text: string;
-  completed: boolean;
-  user_id: string;
-  created_at?: string;
-  updated_at?: string;
+export type Comment = Tables["comments"]["Row"] & {
+  // 投稿者の表示名（profiles と結合して取得する。コメントには複製して保存しない）
+  author: { display_name: string } | null;
 };
 
-export type Comment = {
-  id: string;
-  text: string;
-  author_name: string;
-  author_id: string;
-  task_id: string;
-  created_at?: string;
+export const STATUSES: TaskStatus[] = ["todo", "done"];
+
+export const STATUS_LABEL: Record<TaskStatus, string> = {
+  todo: "未完了",
+  done: "完了済み",
 };
