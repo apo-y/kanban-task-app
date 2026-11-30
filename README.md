@@ -16,6 +16,7 @@
   - ドラッグ&ドロップでカラム間の移動・カラム内の並び替え（並び順は DB に保存）
   - スマートフォンでは長押しでドラッグ開始、キーボードではスペースキーと矢印キーで操作
 - Supabase Auth によるメールアドレス＋パスワードの新規登録・ログイン・ログアウト
+- 「パスワードを忘れた方へ」からのパスワード再登録（メールで届くリンクから新しいパスワードを登録）
 - プロフィール編集（表示名・メールアドレス）、退会（タスク・コメントも削除）
 - RLS によるユーザーごとのデータ分離（他のユーザーのデータは API からも取得できない）
 - タスクカードごとのコメント表示・追加・削除（最新 3 件表示、「すべて表示」で展開）
@@ -39,6 +40,10 @@ npm install
 3. `Authentication > Sign In / Providers > Email` で次のように設定します。
    - **Confirm email をオフ**（登録後すぐにログインできるようにするため）
    - **Minimum password length を 8**
+4. `Authentication > URL Configuration` で、パスワード再登録メールのリンクの戻り先を許可します。
+   - **Site URL** を `http://localhost:3001` にするか、**Redirect URLs** に `http://localhost:3001` を追加します。
+   - 許可されていない場合、メールのリンクは Site URL（初期値 `http://localhost:3000`）に戻ってしまいます。
+5. パスワード再登録メールは Supabase 標準のメール送信機能で送られます。標準機能は **1時間あたりの送信数が少なく、Supabase の組織メンバーのメールアドレスにしか届きません**。それ以外のアドレスで試す場合は `Authentication > Emails > SMTP Settings` で独自の SMTP サーバーを設定してください。
 
 ### 3. 環境変数を設定する
 
@@ -79,7 +84,8 @@ npx supabase gen types typescript --project-id <プロジェクトID> > src/lib/
 ## 注意事項（要件定義書の除外範囲）
 
 - メール確認（Confirm email）は無効化して使う前提です。本番では有効化が必要です。
-- パスワードリセット・パスワード変更、ソーシャルログイン、タスクの共有は対象外です。
+- ログイン中のパスワード変更、ソーシャルログイン、タスクの共有は対象外です（パスワードを忘れた場合の再登録のみ対応）。
+- パスワード再登録のリンクは、送信を依頼したのと同じブラウザで開く必要があります（PKCE 方式のため）。
 - 本番環境へのデプロイ、CI/CD、自動テスト、多言語対応、優先度・期限管理、ファイル添付は対象外です。
 
 ## ディレクトリ構成
@@ -91,7 +97,8 @@ src/
     page.tsx               # ログイン状態に応じて画面を切り替えるエントリーポイント
     globals.css            # Tailwind CSS の読み込みとベーススタイル
   components/
-    LoginScreen.tsx        # ログイン／新規登録（Supabase Auth）
+    LoginScreen.tsx        # ログイン／新規登録／パスワードを忘れた方へ（Supabase Auth）
+    ResetPasswordScreen.tsx # メールのリンクから戻ったときの新しいパスワード登録
     Header.tsx             # ヘッダー（ようこそ表示・プロフィール編集・ログアウト・退会）
     EditProfileModal.tsx   # プロフィール（表示名・メールアドレス）編集
     DeleteAccountModal.tsx # 退会の確認

@@ -1,0 +1,156 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
+import { PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/validation";
+import FieldError from "./FieldError";
+
+type Props = {
+  email: string;
+  onDone: () => void;
+  onCancel: () => void;
+};
+
+type Errors = { password?: string; confirm?: string };
+
+const inputClass =
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none";
+
+// 「パスワードを忘れた方へ」のメール内リンクから戻ったときに表示する、
+// 新しいパスワードの登録画面
+export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDone, setIsDone] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setFormError("");
+    const next: Errors = {
+      password: validatePassword(password),
+      confirm:
+        confirm === password ? "" : "確認用のパスワードが一致しません",
+    };
+    setErrors(next);
+    if (next.password || next.confirm) return;
+
+    setIsSubmitting(true);
+    const { error } = await supabase!.auth.updateUser({ password });
+    setIsSubmitting(false);
+
+    if (error) {
+      if (error.code === "same_password") {
+        setErrors({ password: "以前と異なるパスワードを入力してください" });
+      } else if (error.code === "weak_password") {
+        setErrors({
+          password: `パスワードは${PASSWORD_MIN_LENGTH}文字以上で入力してください`,
+        });
+      } else {
+        setFormError(
+          "パスワードを再登録できませんでした。時間をおいてもう一度お試しください",
+        );
+      }
+      return;
+    }
+    setIsDone(true);
+  }
+
+  return (
+    <main className="flex flex-1 items-center justify-center bg-white p-6">
+      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <h1 className="mb-1 text-center text-2xl font-bold text-slate-800">
+          パスワードの再登録
+        </h1>
+
+        {isDone ? (
+          <>
+            <p
+              role="status"
+              className="mt-6 mb-6 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+            >
+              新しいパスワードを登録しました。次回からは新しいパスワードでログインしてください。
+            </p>
+            <button
+              type="button"
+              onClick={onDone}
+              className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700"
+            >
+              タスクボードへ進む
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="mb-6 text-center text-sm text-slate-500">
+              {email && (
+                <>
+                  <span className="font-medium text-slate-700">{email}</span>
+                  <br />
+                </>
+              )}
+              新しいパスワードを入力してください
+            </p>
+
+            {formError && (
+              <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div>
+                <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700">
+                  新しいパスワード（{PASSWORD_MIN_LENGTH}文字以上）
+                </label>
+                <input
+                  id="new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby="new-password-error"
+                  className={inputClass}
+                />
+                <FieldError id="new-password-error" message={errors.password ?? ""} />
+              </div>
+              <div>
+                <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-slate-700">
+                  新しいパスワード（確認用）
+                </label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  aria-invalid={Boolean(errors.confirm)}
+                  aria-describedby="confirm-password-error"
+                  className={inputClass}
+                />
+                <FieldError id="confirm-password-error" message={errors.confirm ?? ""} />
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSubmitting ? "登録中..." : "パスワードを再登録"}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSubmitting}
+                className="w-full text-center text-sm text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline disabled:opacity-50"
+              >
+                再登録せずにログイン画面に戻る
+              </button>
+            </form>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

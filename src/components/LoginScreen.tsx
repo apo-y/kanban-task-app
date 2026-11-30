@@ -13,24 +13,59 @@ type Props = {
   notice?: string;
 };
 
+type Mode = "login" | "signup" | "forgot";
+
 type Errors = { displayName?: string; email?: string; password?: string };
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none";
 
 export default function LoginScreen({ notice }: Props) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<Mode>("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 再登録用メールを送信済みの場合に表示する案内
+  const [sentMessage, setSentMessage] = useState("");
 
-  function switchMode(next: "login" | "signup") {
+  function switchMode(next: Mode) {
     setMode(next);
     setErrors({});
     setFormError("");
+    setSentMessage("");
+  }
+
+  // 「パスワードを忘れた方へ」: パスワード再登録用のリンクをメールで送る
+  async function handleForgot(e: FormEvent) {
+    e.preventDefault();
+    setFormError("");
+    setSentMessage("");
+    const next: Errors = { email: validateEmail(email) };
+    setErrors(next);
+    if (next.email) return;
+
+    setIsSubmitting(true);
+    // リンクを開くとこのアプリに戻り、PASSWORD_RECOVERY イベントで再登録画面を表示する
+    const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    });
+    setIsSubmitting(false);
+
+    if (error) {
+      setFormError(
+        error.status === 429
+          ? "メールの送信回数が上限に達しました。しばらく時間をおいてからお試しください"
+          : "メールを送信できませんでした。時間をおいてもう一度お試しください",
+      );
+      return;
+    }
+    // 登録の有無が分からないよう、未登録のアドレスでも同じ案内を出す
+    setSentMessage(
+      "入力したメールアドレスが登録されている場合、パスワード再登録用のメールを送信しました。メール内のリンクを開き、新しいパスワードを登録してください。",
+    );
   }
 
   async function handleLogin(e: FormEvent) {
@@ -107,9 +142,14 @@ export default function LoginScreen({ notice }: Props) {
           看板ボード風タスク管理
         </h1>
         <p className="mb-6 text-center text-sm text-slate-500">
-          {mode === "login" ? "ログインしてください" : "新規登録してください"}
+          {mode === "login"
+            ? "ログインしてください"
+            : mode === "signup"
+              ? "新規登録してください"
+              : "パスワードを忘れた方へ"}
         </p>
 
+        {mode !== "forgot" && (
         <div
           className="mb-6 flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-sm font-medium"
           role="tablist"
@@ -129,6 +169,19 @@ export default function LoginScreen({ notice }: Props) {
             </button>
           ))}
         </div>
+        )}
+
+        {mode === "forgot" && !sentMessage && (
+          <p className="mb-4 text-sm leading-relaxed text-slate-600">
+            登録したメールアドレスを入力してください。パスワードを再登録するためのリンクをお送りします。
+          </p>
+        )}
+
+        {sentMessage && (
+          <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-relaxed text-emerald-700">
+            {sentMessage}
+          </p>
+        )}
 
         {(formError || notice) && (
           <p
@@ -142,7 +195,9 @@ export default function LoginScreen({ notice }: Props) {
         )}
 
         <form
-          onSubmit={mode === "login" ? handleLogin : handleSignup}
+          onSubmit={
+            mode === "login" ? handleLogin : mode === "signup" ? handleSignup : handleForgot
+          }
           className="space-y-4"
           noValidate
         >
@@ -182,6 +237,7 @@ export default function LoginScreen({ notice }: Props) {
             />
             <FieldError id="email-error" message={errors.email ?? ""} />
           </div>
+          {mode !== "forgot" && (
           <div>
             <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">
               パスワード{mode === "signup" && "（8文字以上）"}
@@ -197,7 +253,19 @@ export default function LoginScreen({ notice }: Props) {
               className={inputClass}
             />
             <FieldError id="password-error" message={errors.password ?? ""} />
+            {mode === "login" && (
+              <div className="mt-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => switchMode("forgot")}
+                  className="text-sm text-indigo-600 underline-offset-2 hover:text-indigo-700 hover:underline"
+                >
+                  パスワードを忘れた方へ
+                </button>
+              </div>
+            )}
           </div>
+          )}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -207,10 +275,25 @@ export default function LoginScreen({ notice }: Props) {
               ? isSubmitting
                 ? "ログイン中..."
                 : "ログイン"
-              : isSubmitting
-                ? "登録中..."
-                : "登録してログイン"}
+              : mode === "signup"
+                ? isSubmitting
+                  ? "登録中..."
+                  : "登録してログイン"
+                : isSubmitting
+                  ? "送信中..."
+                  : sentMessage
+                    ? "メールを再送信"
+                    : "再登録用のメールを送信"}
           </button>
+          {mode === "forgot" && (
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              className="w-full text-center text-sm text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline"
+            >
+              ログイン画面に戻る
+            </button>
+          )}
         </form>
       </div>
     </main>

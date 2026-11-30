@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/useAuth";
 import { fetchProfile } from "@/lib/board";
 import Header from "@/components/Header";
 import LoginScreen from "@/components/LoginScreen";
+import ResetPasswordScreen from "@/components/ResetPasswordScreen";
 import KanbanBoard from "@/components/KanbanBoard";
 
 export default function Home() {
@@ -16,7 +17,15 @@ export default function Home() {
 }
 
 function App() {
-  const { user, isLoading, sessionExpired, signOut } = useAuth();
+  const {
+    user,
+    isLoading,
+    sessionExpired,
+    isRecovering,
+    linkInvalid,
+    signOut,
+    finishRecovery,
+  } = useAuth();
   const { data: profile } = useSWR(user ? ["profile", user.id] : null, () =>
     fetchProfile(user!.id),
   );
@@ -33,7 +42,25 @@ function App() {
   if (!user) {
     return (
       <LoginScreen
-        notice={sessionExpired ? "再度ログインしてください" : undefined}
+        notice={
+          linkInvalid
+            ? "メールのリンクが無効か、有効期限が切れています。「パスワードを忘れた方へ」からもう一度お試しください"
+            : sessionExpired
+              ? "再度ログインしてください"
+              : undefined
+        }
+      />
+    );
+  }
+
+  // 「パスワードを忘れた方へ」のメール内リンクから戻った場合は、
+  // ボードより先に新しいパスワードの登録画面を表示する
+  if (isRecovering) {
+    return (
+      <ResetPasswordScreen
+        email={user.email ?? ""}
+        onDone={finishRecovery}
+        onCancel={signOut}
       />
     );
   }
