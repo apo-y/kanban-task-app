@@ -1,5 +1,6 @@
 # Supabase 無料プランの自動一時停止（7日間アクセスなし）を防ぐため、
-# 3日ごとに tasks テーブルへ軽い読み取りリクエストを送る。
+# 3日ごとに DB 関数 ping()（データを返さない）を呼び出す。
+# tasks などのテーブルは RLS と権限設定により未ログインでは読めないため、ping() を使う。
 #
 # 必要な Secrets（GitHub リポジトリの Settings → Secrets and variables → Actions）:
 #   SUPABASE_URL       … .env.local の NEXT_PUBLIC_SUPABASE_URL の値
@@ -26,8 +27,9 @@ jobs:
             echo "::error::Secrets SUPABASE_URL / SUPABASE_ANON_KEY が設定されていません"
             exit 1
           fi
-          status=$(curl -sS -o response.json -w "%{http_code}" \
-            "${SUPABASE_URL%/}/rest/v1/tasks?select=id&limit=1" \
+          status=$(curl -sS -o response.json -w "%{http_code}" -X POST \
+            "${SUPABASE_URL%/}/rest/v1/rpc/ping" \
+            -H "Content-Type: application/json" -d '{}' \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY")
           echo "HTTP status: $status"
