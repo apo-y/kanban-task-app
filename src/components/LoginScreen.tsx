@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import {
+  PASSWORD_RULE_LABEL,
+  PASSWORD_RULE_MESSAGE,
   validateDisplayName,
   validateEmail,
   validatePassword,
@@ -120,7 +122,7 @@ export default function LoginScreen({ notice }: Props) {
       if (error.code === "user_already_exists" || error.code === "email_exists") {
         setErrors({ email: "このメールアドレスは既に登録されています" });
       } else if (error.code === "weak_password") {
-        setErrors({ password: "パスワードは8文字以上で入力してください" });
+        setErrors({ password: PASSWORD_RULE_MESSAGE });
       } else {
         setFormError("登録に失敗しました。時間をおいてもう一度お試しください");
       }
@@ -240,7 +242,7 @@ export default function LoginScreen({ notice }: Props) {
           {mode !== "forgot" && (
           <div>
             <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">
-              パスワード{mode === "signup" && "（8文字以上）"}
+              パスワード{mode === "signup" && `（${PASSWORD_RULE_LABEL}）`}
             </label>
             <input
               id="password"

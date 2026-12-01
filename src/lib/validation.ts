@@ -30,9 +30,16 @@ export function validateEmail(value: string): string {
 
 export const PASSWORD_MIN_LENGTH = 8;
 
+// 画面のラベルに表示する入力条件
+export const PASSWORD_RULE_LABEL = `${PASSWORD_MIN_LENGTH}文字以上、半角英数字と記号を各1つ以上`;
+
+export const PASSWORD_RULE_MESSAGE = `パスワードは${PASSWORD_MIN_LENGTH}文字以上で、半角英数字と記号をそれぞれ1つ以上含めてください`;
+
 export function validatePassword(value: string): string {
-  if (value.length < PASSWORD_MIN_LENGTH) {
-    return `パスワードは${PASSWORD_MIN_LENGTH}文字以上で入力してください`;
-  }
-  return "";
+  const isValid =
+    value.length >= PASSWORD_MIN_LENGTH &&
+    /[A-Za-z0-9]/.test(value) &&
+    // 半角記号（空白を除く ASCII の記号すべて）
+    /[!-/:-@[-`{-~]/.test(value);
+  return isValid ? "" : PASSWORD_RULE_MESSAGE;
 }

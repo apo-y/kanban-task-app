@@ -2,7 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/validation";
+import {
+  PASSWORD_RULE_LABEL,
+  PASSWORD_RULE_MESSAGE,
+  validatePassword,
+} from "@/lib/validation";
 import FieldError from "./FieldError";
 
 type Props = {
@@ -45,9 +49,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
       if (error.code === "same_password") {
         setErrors({ password: "以前と異なるパスワードを入力してください" });
       } else if (error.code === "weak_password") {
-        setErrors({
-          password: `パスワードは${PASSWORD_MIN_LENGTH}文字以上で入力してください`,
-        });
+        setErrors({ password: PASSWORD_RULE_MESSAGE });
       } else {
         setFormError(
           "パスワードを再登録できませんでした。時間をおいてもう一度お試しください",
@@ -102,7 +104,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700">
-                  新しいパスワード（{PASSWORD_MIN_LENGTH}文字以上）
+                  新しいパスワード（{PASSWORD_RULE_LABEL}）
                 </label>
                 <input
                   id="new-password"
