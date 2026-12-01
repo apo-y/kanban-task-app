@@ -30,23 +30,20 @@ export function validateEmail(value: string): string {
 
 export const PASSWORD_MIN_LENGTH = 8;
 
-// 画面のラベルに表示する入力条件
-export const PASSWORD_RULE_LABEL = `${PASSWORD_MIN_LENGTH}文字以上、半角の大文字・小文字・数字・記号を各1つ以上`;
-
 export const PASSWORD_RULE_MESSAGE = `パスワードは${PASSWORD_MIN_LENGTH}文字以上で、半角の大文字・小文字・数字・記号をそれぞれ1つ以上含めてください`;
 
-// それぞれ1つ以上必要な文字の種類
-const PASSWORD_REQUIRED_PATTERNS = [
-  /[A-Z]/,
-  /[a-z]/,
-  /[0-9]/,
-  // 半角記号（空白を除く ASCII の記号すべて）
-  /[!-/:-@[-`{-~]/,
+// パスワードの入力条件。画面のチェック表示と登録時の判定の両方で使う
+export const PASSWORD_RULES: { label: string; test: (value: string) => boolean }[] = [
+  {
+    label: `${PASSWORD_MIN_LENGTH}文字以上`,
+    test: (v) => v.length >= PASSWORD_MIN_LENGTH,
+  },
+  { label: "半角の大文字・小文字", test: (v) => /[A-Z]/.test(v) && /[a-z]/.test(v) },
+  { label: "半角の数字", test: (v) => /[0-9]/.test(v) },
+  // 半角記号は、空白を除く ASCII の記号すべて
+  { label: "半角の記号", test: (v) => /[!-/:-@[-`{-~]/.test(v) },
 ];
 
 export function validatePassword(value: string): string {
-  const isValid =
-    value.length >= PASSWORD_MIN_LENGTH &&
-    PASSWORD_REQUIRED_PATTERNS.every((pattern) => pattern.test(value));
-  return isValid ? "" : PASSWORD_RULE_MESSAGE;
+  return PASSWORD_RULES.every((rule) => rule.test(value)) ? "" : PASSWORD_RULE_MESSAGE;
 }

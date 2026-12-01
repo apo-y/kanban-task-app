@@ -3,11 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  PASSWORD_RULE_LABEL,
   PASSWORD_RULE_MESSAGE,
   validatePassword,
 } from "@/lib/validation";
 import FieldError from "./FieldError";
+import PasswordChecklist from "./PasswordChecklist";
 
 type Props = {
   email: string;
@@ -104,7 +104,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700">
-                  新しいパスワード（{PASSWORD_RULE_LABEL}）
+                  新しいパスワード
                 </label>
                 <input
                   id="new-password"
@@ -113,10 +113,11 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={Boolean(errors.password)}
-                  aria-describedby="new-password-error"
+                  aria-describedby="new-password-rules new-password-error"
                   className={inputClass}
                 />
                 <FieldError id="new-password-error" message={errors.password ?? ""} />
+                <PasswordChecklist id="new-password-rules" password={password} />
               </div>
               <div>
                 <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-slate-700">

@@ -3,13 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  PASSWORD_RULE_LABEL,
   PASSWORD_RULE_MESSAGE,
   validateDisplayName,
   validateEmail,
   validatePassword,
 } from "@/lib/validation";
 import FieldError from "./FieldError";
+import PasswordChecklist from "./PasswordChecklist";
 
 type Props = {
   notice?: string;
@@ -242,7 +242,7 @@ export default function LoginScreen({ notice }: Props) {
           {mode !== "forgot" && (
           <div>
             <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">
-              パスワード{mode === "signup" && `（${PASSWORD_RULE_LABEL}）`}
+              パスワード
             </label>
             <input
               id="password"
@@ -251,10 +251,15 @@ export default function LoginScreen({ notice }: Props) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby="password-error"
+              aria-describedby={
+                mode === "signup" ? "password-rules password-error" : "password-error"
+              }
               className={inputClass}
             />
             <FieldError id="password-error" message={errors.password ?? ""} />
+            {mode === "signup" && (
+              <PasswordChecklist id="password-rules" password={password} />
+            )}
             {mode === "login" && (
               <div className="mt-2 text-right">
                 <button
