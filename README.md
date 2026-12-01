@@ -20,7 +20,7 @@
 - プロフィール編集（表示名・メールアドレス）、退会（タスク・コメントも削除）
 - RLS によるユーザーごとのデータ分離（他のユーザーのデータは API からも取得できない）
 - タスクカードごとのコメント表示・追加・削除（最新 3 件表示、「すべて表示」で展開）
-- 入力チェック（タスク名 200 文字、コメント 500 文字、表示名 50 文字、パスワードは 8 文字以上で半角英数字と記号を各 1 つ以上）
+- 入力チェック（タスク名 200 文字、コメント 500 文字、表示名 50 文字、パスワードは 8 文字以上で半角の大文字・小文字・数字・記号を各 1 つ以上）
 - 複数タブ・複数デバイス間のリアルタイム反映、保存失敗時は画面を元に戻してエラー表示
 
 ## セットアップ手順
@@ -40,6 +40,7 @@ npm install
 3. `Authentication > Sign In / Providers > Email` で次のように設定します。
    - **Confirm email をオフ**（登録後すぐにログインできるようにするため）
    - **Minimum password length を 8**
+   - **Password requirements を「大文字・小文字・数字・記号をすべて必須」**（Lowercase, uppercase letters, digits and symbols）
 4. `Authentication > URL Configuration` で、パスワード再登録メールのリンクの戻り先を許可します。
    - **Site URL** を `http://localhost:3001` にするか、**Redirect URLs** に `http://localhost:3001` を追加します。
    - 許可されていない場合、メールのリンクは Site URL（初期値 `http://localhost:3000`）に戻ってしまいます。
