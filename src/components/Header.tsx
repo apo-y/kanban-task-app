@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import EditProfileModal from "./EditProfileModal";
+import Link from "next/link";
 import DeleteAccountModal from "./DeleteAccountModal";
 
 type Props = {
-  userId: string;
   email: string;
   displayName: string;
   onLogout: () => void;
@@ -14,8 +13,7 @@ type Props = {
 const buttonClass =
   "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:px-4";
 
-export default function Header({ userId, email, displayName, onLogout }: Props) {
-  const [isEditing, setIsEditing] = useState(false);
+export default function Header({ email, displayName, onLogout }: Props) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   return (
@@ -27,9 +25,9 @@ export default function Header({ userId, email, displayName, onLogout }: Props) 
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setIsEditing(true)} className={buttonClass}>
-          プロフィール編集
-        </button>
+        <Link href="/account" className={buttonClass}>
+          アカウント情報
+        </Link>
         <button type="button" onClick={onLogout} className={buttonClass}>
           ログアウト
         </button>
@@ -41,15 +39,6 @@ export default function Header({ userId, email, displayName, onLogout }: Props) 
           退会
         </button>
       </div>
-
-      {isEditing && (
-        <EditProfileModal
-          userId={userId}
-          email={email}
-          displayName={displayName}
-          onClose={() => setIsEditing(false)}
-        />
-      )}
 
       {isDeleting && (
         <DeleteAccountModal

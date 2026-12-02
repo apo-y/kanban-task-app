@@ -68,7 +68,6 @@ function App() {
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-white">
       <Header
-        userId={user.id}
         email={user.email ?? ""}
         displayName={profile?.display_name ?? ""}
         onLogout={signOut}
