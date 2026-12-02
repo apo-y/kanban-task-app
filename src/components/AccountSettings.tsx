@@ -58,7 +58,7 @@ export default function AccountSettings({ userId, email, displayName }: Props) {
     <>
       <NameSection userId={userId} displayName={displayName} />
       <EmailSection email={email} />
-      <PasswordSection />
+      <PasswordSection email={email} />
     </>
   );
 }
@@ -195,10 +195,11 @@ function EmailSection({ email }: { email: string }) {
 }
 
 // ---- パスワード ----
-function PasswordSection() {
+function PasswordSection({ email }: { email: string }) {
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [errors, setErrors] = useState({ password: "", confirm: "" });
+  const [errors, setErrors] = useState({ current: "", password: "", confirm: "" });
   const [message, setMessage] = useState<Message>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -206,20 +207,38 @@ function PasswordSection() {
     e.preventDefault();
     setMessage(null);
     const next = {
+      current: current ? "" : "現在のパスワードを入力してください",
       password: validatePassword(password),
       confirm: confirm === password ? "" : "確認用のパスワードが一致しません",
     };
     setErrors(next);
-    if (next.password || next.confirm) return;
+    if (next.current || next.password || next.confirm) return;
 
     setIsSubmitting(true);
+    // 現在のパスワードで再認証して、本人確認をする
+    const { error: verifyError } = await supabase!.auth.signInWithPassword({
+      email,
+      password: current,
+    });
+    if (verifyError) {
+      setIsSubmitting(false);
+      if (verifyError.code === "invalid_credentials") {
+        setErrors({ current: "現在のパスワードが正しくありません", password: "", confirm: "" });
+      } else {
+        setMessage({
+          kind: "error",
+          text: "現在のパスワードを確認できませんでした。時間をおいてもう一度お試しください",
+        });
+      }
+      return;
+    }
     const { error } = await supabase!.auth.updateUser({ password });
     setIsSubmitting(false);
     if (error) {
       if (error.code === "same_password") {
-        setErrors({ password: "以前と異なるパスワードを入力してください", confirm: "" });
+        setErrors({ current: "", password: "以前と異なるパスワードを入力してください", confirm: "" });
       } else if (error.code === "weak_password") {
-        setErrors({ password: PASSWORD_RULE_MESSAGE, confirm: "" });
+        setErrors({ current: "", password: PASSWORD_RULE_MESSAGE, confirm: "" });
       } else {
         setMessage({
           kind: "error",
@@ -228,6 +247,7 @@ function PasswordSection() {
       }
       return;
     }
+    setCurrent("");
     setPassword("");
     setConfirm("");
     setMessage({
@@ -239,6 +259,22 @@ function PasswordSection() {
   return (
     <Section title="パスワード" message={message}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div>
+          <label htmlFor="account-current" className={labelClass}>
+            現在のパスワード
+          </label>
+          <input
+            id="account-current"
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            aria-invalid={Boolean(errors.current)}
+            aria-describedby="account-current-error"
+            className={inputClass}
+          />
+          <FieldError id="account-current-error" message={errors.current} />
+        </div>
         <div>
           <label htmlFor="account-password" className={labelClass}>
             新しいパスワード
