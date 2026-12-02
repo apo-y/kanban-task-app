@@ -58,7 +58,7 @@ export default function AccountSettings({ userId, email, displayName }: Props) {
     <>
       <NameSection userId={userId} displayName={displayName} />
       <EmailSection email={email} />
-      <PasswordSection email={email} />
+      <PasswordSection />
     </>
   );
 }
@@ -195,7 +195,7 @@ function EmailSection({ email }: { email: string }) {
 }
 
 // ---- パスワード ----
-function PasswordSection({ email }: { email: string }) {
+function PasswordSection() {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -215,27 +215,13 @@ function PasswordSection({ email }: { email: string }) {
     if (next.current || next.password || next.confirm) return;
 
     setIsSubmitting(true);
-    // 現在のパスワードで再認証して、本人確認をする
-    const { error: verifyError } = await supabase!.auth.signInWithPassword({
-      email,
-      password: current,
-    });
-    if (verifyError) {
-      setIsSubmitting(false);
-      if (verifyError.code === "invalid_credentials") {
-        setErrors({ current: "現在のパスワードが正しくありません", password: "", confirm: "" });
-      } else {
-        setMessage({
-          kind: "error",
-          text: "現在のパスワードを確認できませんでした。時間をおいてもう一度お試しください",
-        });
-      }
-      return;
-    }
-    const { error } = await supabase!.auth.updateUser({ password });
+    // 現在のパスワードは Supabase 側（パスワード更新時に現在のパスワードを必須にする設定）で検証される
+    const { error } = await supabase!.auth.updateUser({ password, current_password: current });
     setIsSubmitting(false);
     if (error) {
-      if (error.code === "same_password") {
+      if (error.code === "current_password_mismatch" || error.code === "invalid_credentials") {
+        setErrors({ current: "現在のパスワードが正しくありません", password: "", confirm: "" });
+      } else if (error.code === "same_password") {
         setErrors({ current: "", password: "以前と異なるパスワードを入力してください", confirm: "" });
       } else if (error.code === "weak_password") {
         setErrors({ current: "", password: PASSWORD_RULE_MESSAGE, confirm: "" });
