@@ -35,6 +35,29 @@ if (supabase && typeof window !== "undefined") {
   });
 }
 
+// ---- Google サインイン（OAuth）状態 ----
+// Google の画面へ移動する直前に記録しておき、戻ってきたときに
+// エラーがあれば「メールのリンク」ではなく「Google サインイン」の失敗として扱う。
+const OAUTH_KEY = "kanban:oauth-pending";
+
+export function markOAuthPending() {
+  try {
+    sessionStorage.setItem(OAUTH_KEY, "1");
+  } catch {
+    // 使えない場合はメールのリンクと同じ案内になるだけなので無視する
+  }
+}
+
+function takeOAuthPending(): boolean {
+  try {
+    const pending = sessionStorage.getItem(OAUTH_KEY) === "1";
+    sessionStorage.removeItem(OAUTH_KEY);
+    return pending;
+  } catch {
+    return false;
+  }
+}
+
 // URL に認証リンクのパラメータ（コードやエラー）が残っているか。
 // 正常に処理された場合は Supabase がコードを URL から取り除く。
 const AUTH_URL_PARAMS = ["code", "error", "error_code", "error_description"];
@@ -62,6 +85,8 @@ export function useAuth() {
   const [isRecovering, setIsRecovering] = useState(false);
   // メールのリンクが無効・期限切れだった場合に true
   const [linkInvalid, setLinkInvalid] = useState(false);
+  // Google サインインがキャンセル・失敗した場合に true
+  const [oauthFailed, setOauthFailed] = useState(false);
   const signingOut = useRef(false);
 
   useEffect(() => {
@@ -70,7 +95,11 @@ export function useAuth() {
     // URL のリンク処理が終わってから判定する
     supabase.auth.initialize().then(({ error }) => {
       const leftover = takeAuthParamsFromUrl();
-      if (error || leftover) setLinkInvalid(true);
+      const fromOAuth = takeOAuthPending();
+      if (error || leftover) {
+        if (fromOAuth) setOauthFailed(true);
+        else setLinkInvalid(true);
+      }
       // マウント前に PASSWORD_RECOVERY が発行済み、または再読み込みした場合
       if (readRecoveryFlag()) setIsRecovering(true);
     });
@@ -87,7 +116,10 @@ export function useAuth() {
         signingOut.current = false;
         setIsRecovering(false);
       }
-      if (event === "SIGNED_IN") setSessionExpired(false);
+      if (event === "SIGNED_IN") {
+        setSessionExpired(false);
+        setOauthFailed(false);
+      }
       if (event === "PASSWORD_RECOVERY") {
         setSessionExpired(false);
         setLinkInvalid(false);
@@ -120,6 +152,7 @@ export function useAuth() {
     sessionExpired,
     isRecovering,
     linkInvalid,
+    oauthFailed,
     signOut,
     finishRecovery,
   };

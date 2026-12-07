@@ -45,6 +45,10 @@ export default function AccountPage() {
           userId={user.id}
           email={user.email ?? ""}
           displayName={profile?.display_name ?? ""}
+          // Google だけで登録したユーザーはパスワードを持たない
+          hasPassword={(user.app_metadata.providers ?? [user.app_metadata.provider]).includes(
+            "email",
+          )}
         />
       </main>
     </div>

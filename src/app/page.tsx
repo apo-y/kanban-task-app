@@ -23,6 +23,7 @@ function App() {
     sessionExpired,
     isRecovering,
     linkInvalid,
+    oauthFailed,
     signOut,
     finishRecovery,
   } = useAuth();
@@ -43,7 +44,9 @@ function App() {
     return (
       <LoginScreen
         notice={
-          linkInvalid
+          oauthFailed
+            ? "Googleでサインインできませんでした。もう一度お試しください"
+            : linkInvalid
             ? "メールのリンクが無効か、有効期限が切れています。「パスワードを忘れた方へ」からもう一度お試しください"
             : sessionExpired
               ? "再度ログインしてください"

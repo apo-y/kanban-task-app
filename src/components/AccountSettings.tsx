@@ -16,6 +16,7 @@ type Props = {
   userId: string;
   email: string;
   displayName: string;
+  hasPassword: boolean;
 };
 
 type Message = { kind: "ok" | "error"; text: string } | null;
@@ -53,12 +54,20 @@ function Section({
   );
 }
 
-export default function AccountSettings({ userId, email, displayName }: Props) {
+export default function AccountSettings({ userId, email, displayName, hasPassword }: Props) {
   return (
     <>
       <NameSection userId={userId} displayName={displayName} />
       <EmailSection email={email} />
-      <PasswordSection />
+      {hasPassword ? (
+        <PasswordSection />
+      ) : (
+        <Section title="パスワード" message={null}>
+          <p className="text-sm leading-relaxed text-slate-600">
+            Googleでサインインしているため、パスワードは設定されていません。ログインには「Googleでサインイン」をお使いください。
+          </p>
+        </Section>
+      )}
     </>
   );
 }

@@ -83,7 +83,9 @@ create trigger tasks_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- 新規登録時に profiles を自動作成する
--- （signUp の options.data.display_name を表示名として使う）
+-- （signUp の options.data.display_name を表示名として使う。
+--   Google でサインインした場合は Google アカウントの名前（full_name / name）を使う。
+--   表示名の上限 50 文字に収まるよう切り詰める）
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -94,9 +96,14 @@ begin
   insert into public.profiles (id, display_name)
   values (
     new.id,
-    coalesce(
-      nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
-      split_part(new.email, '@', 1)
+    left(
+      coalesce(
+        nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
+        nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+        nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
+        split_part(new.email, '@', 1)
+      ),
+      50
     )
   );
   return new;

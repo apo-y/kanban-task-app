@@ -16,6 +16,7 @@
   - ドラッグ&ドロップでカラム間の移動・カラム内の並び替え（並び順は DB に保存）
   - スマートフォンでは長押しでドラッグ開始、キーボードではスペースキーと矢印キーで操作
 - Supabase Auth によるメールアドレス＋パスワードの新規登録・ログイン・ログアウト
+- 「Googleでサインイン」（初回は自動でアカウント作成。表示名には Google アカウントの名前を使用）
 - 「パスワードを忘れた方へ」からのパスワード再登録（メールで届くリンクから新しいパスワードを登録）
 - アカウント情報画面（/account）で表示名・メールアドレス・パスワードを変更、退会（タスク・コメントも削除）
 - RLS によるユーザーごとのデータ分離（他のユーザーのデータは API からも取得できない）
@@ -45,7 +46,16 @@ npm install
 4. `Authentication > URL Configuration` で、パスワード再登録メールのリンクの戻り先を許可します。
    - **Site URL** を `http://localhost:3001` にするか、**Redirect URLs** に `http://localhost:3001` を追加します。
    - 許可されていない場合、メールのリンクは Site URL（初期値 `http://localhost:3000`）に戻ってしまいます。
-5. パスワード再登録メールは Supabase 標準のメール送信機能で送られます。標準機能は **1時間あたりの送信数が少なく、Supabase の組織メンバーのメールアドレスにしか届きません**。それ以外のアドレスで試す場合は `Authentication > Emails > SMTP Settings` で独自の SMTP サーバーを設定してください。
+5. 「Googleでサインイン」を使うには、Google 側と Supabase 側の両方で設定します。
+   1. [Google Cloud Console](https://console.cloud.google.com/) の `APIs & Services` で、OAuth 同意画面を作成し、`Credentials > Create credentials > OAuth client ID` から **ウェブアプリケーション** の OAuth クライアントを作成します。
+      - **承認済みの JavaScript 生成元** に `http://localhost:3001` を追加します。
+      - **承認済みのリダイレクト URI** に Supabase の `Authentication > Sign In / Providers > Google` に表示される **Callback URL**（`https://<プロジェクトID>.supabase.co/auth/v1/callback`）を追加します。
+   2. Supabase の `Authentication > Sign In / Providers > Google` を有効にし、作成したクライアント ID とクライアントシークレットを入力して保存します。
+   3. 手順 4 の Redirect URLs（`http://localhost:3001`）は Google サインインの戻り先としても使われます。
+   4. 既に `schema.sql` を実行済みの場合は、データを消さないよう `schema.sql` は再実行せず、[`supabase/google-signin.sql`](supabase/google-signin.sql) だけを SQL Editor で実行します（Google アカウントの名前を表示名に使うための変更です）。
+   - 同じメールアドレスでメール＋パスワードの登録済みアカウントがある場合、Supabase がそのアカウントに Google を紐付けるため、どちらの方法でも同じボードにログインできます。
+   - Google だけで登録したアカウントにはパスワードがないため、アカウント情報画面ではパスワード変更欄の代わりに案内を表示します。
+6. パスワード再登録メールは Supabase 標準のメール送信機能で送られます。標準機能は **1時間あたりの送信数が少なく、Supabase の組織メンバーのメールアドレスにしか届きません**。それ以外のアドレスで試す場合は `Authentication > Emails > SMTP Settings` で独自の SMTP サーバーを設定してください。
 
 ### 3. 環境変数を設定する
 
@@ -86,7 +96,7 @@ npx supabase gen types typescript --project-id <プロジェクトID> > src/lib/
 ## 注意事項（要件定義書の除外範囲）
 
 - メール確認（Confirm email）は無効化して使う前提です。本番では有効化が必要です。
-- ソーシャルログイン、タスクの共有は対象外です（パスワードは、アカウント情報画面での変更と「パスワードを忘れた方へ」からの再登録に対応しています）。
+- ソーシャルログインは Google のみ対応しています。タスクの共有は対象外です（パスワードは、アカウント情報画面での変更と「パスワードを忘れた方へ」からの再登録に対応しています）。
 - パスワード再登録のリンクは、送信を依頼したのと同じブラウザで開く必要があります（PKCE 方式のため）。
 - 本番環境へのデプロイ、CI/CD、自動テスト、多言語対応、優先度・期限管理、ファイル添付は対象外です。
 
