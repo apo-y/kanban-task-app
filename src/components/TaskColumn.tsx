@@ -39,12 +39,12 @@ export default function TaskColumn({
   return (
     <section
       aria-label={`${title}（${tasks.length}件）`}
-      className={`flex flex-col rounded-2xl border bg-white transition ${
-        isOver ? "border-indigo-300 ring-2 ring-indigo-100" : "border-slate-200"
+      className={`flex flex-col rounded-2xl border bg-white dark:bg-slate-900 transition ${
+        isOver ? "border-indigo-300 dark:border-indigo-500/60 ring-2 ring-indigo-100 dark:ring-indigo-500/20" : "border-slate-200 dark:border-slate-700"
       }`}
     >
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <h2 className="flex items-center gap-2 font-bold text-slate-700">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
+        <h2 className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
           <span className={`h-2.5 w-2.5 rounded-full ${ACCENT[status]}`} />
           {title}（{tasks.length}）
         </h2>
@@ -56,7 +56,7 @@ export default function TaskColumn({
       >
         <div ref={setNodeRef} className="flex min-h-[140px] flex-1 flex-col gap-3 p-4">
           {tasks.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-400">タスクはありません</p>
+            <p className="py-8 text-center text-sm text-slate-400 dark:text-slate-500">タスクはありません</p>
           )}
           {tasks.map((task) => (
             <TaskCard

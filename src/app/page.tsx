@@ -33,8 +33,8 @@ function App() {
 
   if (isLoading) {
     return (
-      <main className="flex flex-1 items-center justify-center bg-white p-6">
-        <p className="text-slate-500">読み込み中...</p>
+      <main className="flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
+        <p className="text-slate-500 dark:text-slate-400">読み込み中...</p>
       </main>
     );
   }
@@ -69,7 +69,7 @@ function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-1 flex-col bg-white">
+    <div className="flex min-h-screen flex-1 flex-col bg-white dark:bg-slate-950">
       <Header
         email={user.email ?? ""}
         displayName={profile?.display_name ?? ""}
@@ -82,8 +82,8 @@ function App() {
 
 function SetupNotice() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-white p-6">
-      <div className="max-w-lg rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-900 shadow-sm">
+    <main className="flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
+      <div className="max-w-lg rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-6 text-amber-900 dark:text-amber-200 shadow-sm">
         <h1 className="mb-2 text-lg font-bold">Supabase の設定が必要です</h1>
         <p className="text-sm leading-relaxed">
           <code>.env.local</code> に <code>NEXT_PUBLIC_SUPABASE_URL</code> と{" "}

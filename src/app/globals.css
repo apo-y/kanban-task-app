@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
+/* dark: バリアントは OS 設定ではなく <html data-theme="dark"> で切り替える
+   （ライト／ダーク／システムをユーザーが選べるようにするため） */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   --background: #ffffff;
   --foreground: #1e293b;
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --background: #020617; /* slate-950 */
+  --foreground: #e2e8f0; /* slate-200 */
+  color-scheme: dark; /* スクロールバーやチェックボックスなどもダーク表示にする */
 }
 
 @theme inline {

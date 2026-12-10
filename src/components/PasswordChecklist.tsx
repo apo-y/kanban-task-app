@@ -14,12 +14,12 @@ export default function PasswordChecklist({ id, password }: Props) {
         return (
           <li
             key={rule.label}
-            className={`flex items-center gap-2 ${isMet ? "text-emerald-700" : "text-slate-500"}`}
+            className={`flex items-center gap-2 ${isMet ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}`}
           >
             <span
               aria-hidden="true"
               className={`flex h-4 w-4 items-center justify-center rounded-full border text-xs ${
-                isMet ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300"
+                isMet ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 dark:border-slate-600"
               }`}
             >
               {isMet && "✓"}

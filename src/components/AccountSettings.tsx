@@ -22,8 +22,8 @@ type Props = {
 type Message = { kind: "ok" | "error"; text: string } | null;
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none";
-const labelClass = "mb-1 block text-sm font-medium text-slate-700";
+  "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none";
+const labelClass = "mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200";
 const submitClass =
   "w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -37,13 +37,13 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-4 text-base font-bold text-slate-800">{title}</h2>
+    <section className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <h2 className="mb-4 text-base font-bold text-slate-800 dark:text-slate-100">{title}</h2>
       {message && (
         <p
           role="alert"
           className={`mb-4 rounded-lg px-3 py-2 text-sm ${
-            message.kind === "error" ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"
+            message.kind === "error" ? "bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400" : "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
           }`}
         >
           {message.text}
@@ -63,7 +63,7 @@ export default function AccountSettings({ userId, email, displayName, hasPasswor
         <PasswordSection />
       ) : (
         <Section title="パスワード" message={null}>
-          <p className="text-sm leading-relaxed text-slate-600">
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             Googleでサインインしているため、パスワードは設定されていません。ログインには「Googleでサインイン」をお使いください。
           </p>
         </Section>

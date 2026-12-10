@@ -38,11 +38,11 @@ export default function DeleteAccountModal({ email, displayName, onClose, onDele
 
   return (
     <Modal titleId="delete-account-title" onClose={onClose} closable={!isDeleting}>
-      <h2 id="delete-account-title" className="mb-3 text-lg font-bold text-red-600">
+      <h2 id="delete-account-title" className="mb-3 text-lg font-bold text-red-600 dark:text-red-400">
         退会
       </h2>
 
-      <div className="mb-4 space-y-2 rounded-lg bg-red-50 px-3 py-3 text-sm leading-relaxed text-red-700">
+      <div className="mb-4 space-y-2 rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-3 text-sm leading-relaxed text-red-700 dark:text-red-300">
         <p>
           アカウント「{displayName}（{email}）」を削除します。
         </p>
@@ -50,14 +50,14 @@ export default function DeleteAccountModal({ email, displayName, onClose, onDele
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="delete-confirm" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="delete-confirm" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             確認のため、表示名「{displayName}」を入力してください
           </label>
           <input
@@ -67,7 +67,7 @@ export default function DeleteAccountModal({ email, displayName, onClose, onDele
             autoComplete="off"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-red-500 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-red-500 focus:outline-none"
           />
         </div>
         <div className="flex gap-2 pt-2">
@@ -75,7 +75,7 @@ export default function DeleteAccountModal({ email, displayName, onClose, onDele
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="flex-1 rounded-lg border border-slate-200 bg-white py-2.5 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             キャンセル
           </button>

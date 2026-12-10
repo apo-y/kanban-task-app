@@ -361,7 +361,7 @@ export default function KanbanBoard({ userId }: Props) {
             aria-label="新しいタスク名"
             aria-invalid={Boolean(titleError)}
             aria-describedby="new-task-error"
-            className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-slate-800 dark:text-slate-100 shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
           />
           <button
             type="submit"
@@ -374,24 +374,24 @@ export default function KanbanBoard({ userId }: Props) {
       </form>
 
       {actionError && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 px-4 py-2 text-sm text-red-600 dark:text-red-400">
           {actionError}
         </p>
       )}
 
       {fetchError ? (
-        <div className="rounded-lg bg-red-50 px-4 py-4 text-sm text-red-600">
+        <div className="rounded-lg bg-red-50 dark:bg-red-500/10 px-4 py-4 text-sm text-red-600 dark:text-red-400">
           <p className="mb-2">タスクの取得に失敗しました。</p>
           <button
             type="button"
             onClick={() => mutate()}
-            className="rounded-md border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-600 hover:bg-red-50"
+            className="rounded-md border border-red-200 dark:border-red-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
           >
             再読み込み
           </button>
         </div>
       ) : isLoading ? (
-        <p className="text-slate-500">読み込み中...</p>
+        <p className="text-slate-500 dark:text-slate-400">読み込み中...</p>
       ) : (
         <DndContext
           sensors={sensors}
@@ -425,7 +425,7 @@ export default function KanbanBoard({ userId }: Props) {
           </div>
           <DragOverlay>
             {activeTask && (
-              <div className="rounded-xl border border-indigo-300 bg-white p-4 text-sm text-slate-800 shadow-lg">
+              <div className="rounded-xl border border-indigo-300 dark:border-indigo-500/60 bg-white dark:bg-slate-800 p-4 text-sm text-slate-800 dark:text-slate-100 shadow-lg">
                 {activeTask.title}
               </div>
             )}
@@ -436,7 +436,7 @@ export default function KanbanBoard({ userId }: Props) {
       {lastDeleted && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-800 px-4 py-3 text-sm text-white shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-800 px-4 dark:ring-1 dark:ring-slate-600 py-3 text-sm text-white shadow-lg"
         >
           <p className="flex-1">
             「{lastDeleted.task.title}」を削除しました

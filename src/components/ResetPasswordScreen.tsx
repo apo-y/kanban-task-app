@@ -8,6 +8,7 @@ import {
 } from "@/lib/validation";
 import FieldError from "./FieldError";
 import PasswordChecklist from "./PasswordChecklist";
+import ThemeToggle from "./ThemeToggle";
 
 type Props = {
   email: string;
@@ -18,7 +19,7 @@ type Props = {
 type Errors = { password?: string; confirm?: string };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none";
+  "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none";
 
 // 「パスワードを忘れた方へ」のメール内リンクから戻ったときに表示する、
 // 新しいパスワードの登録画面
@@ -61,9 +62,10 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-white p-6">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-center text-2xl font-bold text-slate-800">
+    <main className="relative flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
+      <ThemeToggle className="absolute right-4 top-4" />
+      <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 shadow-sm">
+        <h1 className="mb-1 text-center text-2xl font-bold text-slate-800 dark:text-slate-100">
           パスワードの再登録
         </h1>
 
@@ -71,7 +73,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
           <>
             <p
               role="status"
-              className="mt-6 mb-6 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+              className="mt-6 mb-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
             >
               新しいパスワードを登録しました。次回からは新しいパスワードでログインしてください。
             </p>
@@ -85,10 +87,10 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
           </>
         ) : (
           <>
-            <p className="mb-6 text-center text-sm text-slate-500">
+            <p className="mb-6 text-center text-sm text-slate-500 dark:text-slate-400">
               {email && (
                 <>
-                  <span className="font-medium text-slate-700">{email}</span>
+                  <span className="font-medium text-slate-700 dark:text-slate-200">{email}</span>
                   <br />
                 </>
               )}
@@ -96,14 +98,14 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
             </p>
 
             {formError && (
-              <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+              <p role="alert" className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
                 {formError}
               </p>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
-                <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700">
+                <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
                   新しいパスワード
                 </label>
                 <input
@@ -120,7 +122,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                 <PasswordChecklist id="new-password-rules" password={password} />
               </div>
               <div>
-                <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-slate-700">
+                <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
                   新しいパスワード（確認用）
                 </label>
                 <input
@@ -146,7 +148,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                 type="button"
                 onClick={onCancel}
                 disabled={isSubmitting}
-                className="w-full text-center text-sm text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline disabled:opacity-50"
+                className="w-full text-center text-sm text-slate-500 dark:text-slate-400 underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200 hover:underline disabled:opacity-50"
               >
                 再登録せずにログイン画面に戻る
               </button>

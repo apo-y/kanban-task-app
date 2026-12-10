@@ -10,6 +10,7 @@ import {
   validatePassword,
 } from "@/lib/validation";
 import FieldError from "./FieldError";
+import ThemeToggle from "./ThemeToggle";
 import PasswordChecklist from "./PasswordChecklist";
 
 type Props = {
@@ -21,7 +22,7 @@ type Mode = "login" | "signup" | "forgot";
 type Errors = { displayName?: string; email?: string; password?: string };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none";
+  "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none";
 
 export default function LoginScreen({ notice }: Props) {
   const [mode, setMode] = useState<Mode>("login");
@@ -162,12 +163,13 @@ export default function LoginScreen({ notice }: Props) {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-white p-6">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-center text-2xl font-bold text-slate-800">
+    <main className="relative flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
+      <ThemeToggle className="absolute right-4 top-4" />
+      <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 shadow-sm">
+        <h1 className="mb-1 text-center text-2xl font-bold text-slate-800 dark:text-slate-100">
           看板ボード風タスク管理
         </h1>
-        <p className="mb-6 text-center text-sm text-slate-500">
+        <p className="mb-6 text-center text-sm text-slate-500 dark:text-slate-400">
           {mode === "login"
             ? "ログインしてください"
             : mode === "signup"
@@ -177,7 +179,7 @@ export default function LoginScreen({ notice }: Props) {
 
         {mode !== "forgot" && (
         <div
-          className="mb-6 flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-sm font-medium"
+          className="mb-6 flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-1 text-sm font-medium"
           role="tablist"
         >
           {(["login", "signup"] as const).map((m) => (
@@ -188,7 +190,7 @@ export default function LoginScreen({ notice }: Props) {
               aria-selected={mode === m}
               onClick={() => switchMode(m)}
               className={`flex-1 rounded-md py-2 transition ${
-                mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                mode === m ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"
               }`}
             >
               {m === "login" ? "ログイン" : "新規登録"}
@@ -198,13 +200,13 @@ export default function LoginScreen({ notice }: Props) {
         )}
 
         {mode === "forgot" && !sentMessage && (
-          <p className="mb-4 text-sm leading-relaxed text-slate-600">
+          <p className="mb-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             登録したメールアドレスを入力してください。パスワードを再登録するためのリンクをお送りします。
           </p>
         )}
 
         {sentMessage && (
-          <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-relaxed text-emerald-700">
+          <p role="status" className="mb-4 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm leading-relaxed text-emerald-700 dark:text-emerald-300">
             {sentMessage}
           </p>
         )}
@@ -213,7 +215,7 @@ export default function LoginScreen({ notice }: Props) {
           <p
             role="alert"
             className={`mb-4 rounded-lg px-3 py-2 text-sm ${
-              formError ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-800"
+              formError ? "bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400" : "bg-amber-50 dark:bg-amber-500/10 text-amber-800"
             }`}
           >
             {formError || notice}
@@ -226,15 +228,15 @@ export default function LoginScreen({ notice }: Props) {
               type="button"
               onClick={handleGoogle}
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white py-2.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 py-2.5 font-medium text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <GoogleLogo />
               Googleでサインイン
             </button>
-            <div className="my-5 flex items-center gap-3 text-xs text-slate-400" aria-hidden="true">
-              <span className="h-px flex-1 bg-slate-200" />
+            <div className="my-5 flex items-center gap-3 text-xs text-slate-400 dark:text-slate-500" aria-hidden="true">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
               または
-              <span className="h-px flex-1 bg-slate-200" />
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
             </div>
           </>
         )}
@@ -248,7 +250,7 @@ export default function LoginScreen({ notice }: Props) {
         >
           {mode === "signup" && (
             <div>
-              <label htmlFor="display-name" className="mb-1 block text-sm font-medium text-slate-700">
+              <label htmlFor="display-name" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
                 表示名
               </label>
               <input
@@ -266,7 +268,7 @@ export default function LoginScreen({ notice }: Props) {
             </div>
           )}
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               メールアドレス
             </label>
             <input
@@ -284,7 +286,7 @@ export default function LoginScreen({ notice }: Props) {
           </div>
           {mode !== "forgot" && (
           <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               パスワード
             </label>
             <input
@@ -308,7 +310,7 @@ export default function LoginScreen({ notice }: Props) {
                 <button
                   type="button"
                   onClick={() => switchMode("forgot")}
-                  className="text-sm text-indigo-600 underline-offset-2 hover:text-indigo-700 hover:underline"
+                  className="text-sm text-indigo-600 dark:text-indigo-400 underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline"
                 >
                   パスワードを忘れた方へ
                 </button>
@@ -339,7 +341,7 @@ export default function LoginScreen({ notice }: Props) {
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className="w-full text-center text-sm text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline"
+              className="w-full text-center text-sm text-slate-500 dark:text-slate-400 underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200 hover:underline"
             >
               ログイン画面に戻る
             </button>
