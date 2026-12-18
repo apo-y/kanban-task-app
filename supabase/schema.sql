@@ -34,6 +34,11 @@ create table public.tasks (
     check (char_length(btrim(title)) between 1 and 200),
   status text not null default 'todo'
     check (status in ('todo', 'done')),
+  -- 優先度（high: 高 / medium: 中 / low: 低）
+  priority text not null default 'medium'
+    constraint tasks_priority_check check (priority in ('high', 'medium', 'low')),
+  -- 期限（日付のみ。未設定は null）
+  due_date date,
   position double precision not null,
   created_at timestamp with time zone not null default now(),
   updated_at timestamp with time zone not null default now()

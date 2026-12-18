@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
 import { fetchProfile } from "@/lib/board";
+import { msg, useI18n } from "@/lib/i18n";
 import Header from "@/components/Header";
 import LoginScreen from "@/components/LoginScreen";
 import ResetPasswordScreen from "@/components/ResetPasswordScreen";
@@ -27,6 +28,7 @@ function App() {
     signOut,
     finishRecovery,
   } = useAuth();
+  const { t } = useI18n();
   const { data: profile } = useSWR(user ? ["profile", user.id] : null, () =>
     fetchProfile(user!.id),
   );
@@ -34,7 +36,7 @@ function App() {
   if (isLoading) {
     return (
       <main className="flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
-        <p className="text-slate-500 dark:text-slate-400">読み込み中...</p>
+        <p className="text-slate-500 dark:text-slate-400">{t("common.loading")}</p>
       </main>
     );
   }
@@ -45,12 +47,12 @@ function App() {
       <LoginScreen
         notice={
           oauthFailed
-            ? "Googleでサインインできませんでした。もう一度お試しください"
+            ? msg("notice.oauthFailed")
             : linkInvalid
-            ? "メールのリンクが無効か、有効期限が切れています。「パスワードを忘れた方へ」からもう一度お試しください"
-            : sessionExpired
-              ? "再度ログインしてください"
-              : undefined
+              ? msg("notice.linkInvalid")
+              : sessionExpired
+                ? msg("notice.sessionExpired")
+                : undefined
         }
       />
     );

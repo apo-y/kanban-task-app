@@ -2,11 +2,12 @@
 
 import type { KeyboardEvent, ReactNode } from "react";
 import { useTheme, type ThemePreference } from "@/lib/theme";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 
-const OPTIONS: { value: ThemePreference; label: string; icon: ReactNode }[] = [
+const OPTIONS: { value: ThemePreference; label: MessageKey; icon: ReactNode }[] = [
   {
     value: "light",
-    label: "ライト",
+    label: "theme.light",
     icon: (
       <>
         <circle cx="12" cy="12" r="4" />
@@ -16,12 +17,12 @@ const OPTIONS: { value: ThemePreference; label: string; icon: ReactNode }[] = [
   },
   {
     value: "dark",
-    label: "ダーク",
+    label: "theme.dark",
     icon: <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />,
   },
   {
     value: "system",
-    label: "システム設定に合わせる",
+    label: "theme.system",
     icon: (
       <>
         <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -34,6 +35,7 @@ const OPTIONS: { value: ThemePreference; label: string; icon: ReactNode }[] = [
 /** ライト／ダーク／システムの3択で表示テーマを切り替えるセグメントコントロール */
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const { preference, setPreference } = useTheme();
+  const { t } = useI18n();
 
   // ラジオボタンと同じく、左右の矢印キーで選択を移動できるようにする
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -49,7 +51,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
   return (
     <div
       role="radiogroup"
-      aria-label="表示テーマ"
+      aria-label={t("theme.label")}
       onKeyDown={handleKeyDown}
       className={`inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800 ${className}`}
     >
@@ -61,8 +63,8 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={option.label}
-            title={option.label}
+            aria-label={t(option.label)}
+            title={t(option.label)}
             data-value={option.value}
             tabIndex={selected ? 0 : -1}
             onClick={() => setPreference(option.value)}

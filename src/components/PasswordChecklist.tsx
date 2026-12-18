@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/lib/i18n";
 import { PASSWORD_RULES } from "@/lib/validation";
 
 type Props = {
@@ -7,13 +10,14 @@ type Props = {
 
 // パスワードの入力条件を一覧表示し、満たした項目にチェックを付ける
 export default function PasswordChecklist({ id, password }: Props) {
+  const { t } = useI18n();
   return (
     <ul id={id} className="mt-2 space-y-1 text-sm">
       {PASSWORD_RULES.map((rule) => {
         const isMet = rule.test(password);
         return (
           <li
-            key={rule.label}
+            key={rule.label.key}
             className={`flex items-center gap-2 ${isMet ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}`}
           >
             <span
@@ -24,9 +28,9 @@ export default function PasswordChecklist({ id, password }: Props) {
             >
               {isMet && "✓"}
             </span>
-            {rule.label}
+            {t(rule.label)}
             {/* 読み上げソフト向けに状態を文字でも伝える */}
-            <span className="sr-only">{isMet ? "（満たしています）" : "（未達成）"}</span>
+            <span className="sr-only">{t(isMet ? "password.met" : "password.unmet")}</span>
           </li>
         );
       })}

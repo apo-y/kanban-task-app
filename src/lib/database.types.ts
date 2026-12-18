@@ -75,8 +75,10 @@ export type Database = {
       tasks: {
         Row: {
           created_at: string;
+          due_date: string | null;
           id: string;
           position: number;
+          priority: string;
           status: string;
           title: string;
           updated_at: string;
@@ -84,8 +86,10 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          due_date?: string | null;
           id?: string;
           position: number;
+          priority?: string;
           status?: string;
           title: string;
           updated_at?: string;
@@ -93,8 +97,10 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          due_date?: string | null;
           id?: string;
           position?: number;
+          priority?: string;
           status?: string;
           title?: string;
           updated_at?: string;

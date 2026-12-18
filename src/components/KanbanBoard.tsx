@@ -20,7 +20,18 @@ import { supabase } from "@/lib/supabase";
 import { fetchBoard, type BoardData } from "@/lib/board";
 import { positionAtEnd, positionBetween } from "@/lib/position";
 import { validateTaskTitle } from "@/lib/validation";
-import { STATUSES, type Comment, type Task, type TaskStatus } from "@/lib/types";
+import {
+  PRIORITIES,
+  STATUSES,
+  type Comment,
+  type Task,
+  type TaskChanges,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/types";
+import { msg, useI18n, type Msg } from "@/lib/i18n";
+import { dueState } from "@/lib/due";
+import { SORT_MODES, readSortMode, sortTasks, writeSortMode, type SortMode } from "@/lib/taskSort";
 import FieldError from "./FieldError";
 import TaskColumn from "./TaskColumn";
 
@@ -37,9 +48,12 @@ type PendingDelete = {
 };
 
 const UNDO_MS = 5000;
-const SAVE_ERROR = "保存に失敗しました。もう一度お試しください";
-const DELETED_ERROR = "このタスクは削除されています";
+const SAVE_ERROR = msg("common.saveError");
+const DELETED_ERROR = msg("board.deletedError");
 const COLUMN_PREFIX = "column-";
+
+const smallFieldClass =
+  "rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
 
 function toColumns(tasks: Task[]): Columns {
   const cols: Columns = { todo: [], done: [] };
@@ -62,10 +76,15 @@ function findColumn(cols: Columns, id: string): TaskStatus | null {
 
 export default function KanbanBoard({ userId }: Props) {
   const { data, error: fetchError, isLoading, mutate } = useSWR(["board", userId], fetchBoard);
+  const { t } = useI18n();
 
   const [newTitle, setNewTitle] = useState("");
-  const [titleError, setTitleError] = useState("");
-  const [actionError, setActionError] = useState("");
+  const [newPriority, setNewPriority] = useState<TaskPriority>("medium");
+  const [newDueDate, setNewDueDate] = useState("");
+  const [titleError, setTitleError] = useState<Msg | null>(null);
+  const [actionError, setActionError] = useState<Msg | null>(null);
+  // カラム内の並び順（端末ごとに保存する）
+  const [sortMode, setSortMode] = useState<SortMode>(readSortMode);
   const [pendingDeletes, setPendingDeletes] = useState<Record<string, PendingDelete>>({});
   const [lastDeletedId, setLastDeletedId] = useState<string | null>(null);
   // ドラッグ中だけ使う並び（ドロップ位置のプレビュー）
@@ -76,6 +95,19 @@ export default function KanbanBoard({ userId }: Props) {
   const visibleTasks = (data?.tasks ?? []).filter((t) => !pendingDeletes[t.id]);
   const columns = dragColumns ?? toColumns(visibleTasks);
   const activeTask = activeId ? visibleTasks.find((t) => t.id === activeId) : undefined;
+  const isManual = sortMode === "manual";
+  const shownColumns: Columns = isManual
+    ? columns
+    : { todo: sortTasks(columns.todo, sortMode), done: sortTasks(columns.done, sortMode) };
+
+  // 未完了タスクのうち、期限切れ・今日が期限のものの件数
+  const overdueCount = columns.todo.filter((t) => t.due_date && dueState(t.due_date) === "overdue").length;
+  const dueTodayCount = columns.todo.filter((t) => t.due_date && dueState(t.due_date) === "today").length;
+
+  function handleSortChange(mode: SortMode) {
+    setSortMode(mode);
+    writeSortMode(mode);
+  }
 
   // ---------- 共通処理 ----------
 
@@ -86,7 +118,7 @@ export default function KanbanBoard({ userId }: Props) {
   );
 
   const handleFailure = useCallback(
-    (message: string) => {
+    (message: Msg) => {
       setActionError(message);
       mutate(); // 画面を DB の状態（＝操作前）に戻す
     },
@@ -94,8 +126,8 @@ export default function KanbanBoard({ userId }: Props) {
   );
 
   // 楽観的に画面へ反映してから DB に保存する（4.3）
-  async function saveTask(task: Task, changes: Partial<Pick<Task, "status" | "position">>) {
-    setActionError("");
+  async function saveTask(task: Task, changes: TaskChanges) {
+    setActionError(null);
     updateLocal((cur) => ({
       ...cur,
       tasks: cur.tasks.map((t) => (t.id === task.id ? { ...t, ...changes } : t)),
@@ -147,15 +179,21 @@ export default function KanbanBoard({ userId }: Props) {
     setTitleError(message);
     if (message) return;
 
-    setActionError("");
+    setActionError(null);
     const title = newTitle.trim();
+    const priority = newPriority;
+    const dueDate = newDueDate || null;
     setNewTitle("");
+    setNewPriority("medium");
+    setNewDueDate("");
 
     const { data: inserted, error } = await supabase!
       .from("tasks")
       .insert({
         title,
         status: "todo",
+        priority,
+        due_date: dueDate,
         position: positionAtEnd(columns.todo.map((t) => t.position)),
       })
       .select()
@@ -163,6 +201,8 @@ export default function KanbanBoard({ userId }: Props) {
 
     if (error) {
       setNewTitle(title);
+      setNewPriority(priority);
+      setNewDueDate(dueDate ?? "");
       setActionError(SAVE_ERROR);
       return;
     }
@@ -186,7 +226,7 @@ export default function KanbanBoard({ userId }: Props) {
       setLastDeletedId((id) => (id === taskId ? null : id));
       const { error } = await supabase!.from("tasks").delete().eq("id", taskId);
       if (error) {
-        handleFailure("タスクの削除に失敗しました。もう一度お試しください");
+        handleFailure(msg("board.deleteError"));
         return;
       }
       updateLocal((cur) => {
@@ -200,7 +240,7 @@ export default function KanbanBoard({ userId }: Props) {
   );
 
   function handleDeleteTask(task: Task) {
-    setActionError("");
+    setActionError(null);
     const timer = setTimeout(() => commitDelete(task.id), UNDO_MS);
     setPendingDeletes((cur) => ({
       ...cur,
@@ -234,7 +274,7 @@ export default function KanbanBoard({ userId }: Props) {
   // ---------- コメント ----------
 
   async function handleAddComment(taskId: string, body: string): Promise<boolean> {
-    setActionError("");
+    setActionError(null);
     const { data: inserted, error } = await supabase!
       .from("comments")
       .insert({ task_id: taskId, body: body.trim() })
@@ -258,7 +298,7 @@ export default function KanbanBoard({ userId }: Props) {
   }
 
   async function handleDeleteComment(comment: Comment) {
-    setActionError("");
+    setActionError(null);
     updateLocal((cur) => ({
       ...cur,
       comments: {
@@ -351,14 +391,14 @@ export default function KanbanBoard({ userId }: Props) {
 
   return (
     <main className="flex-1 p-4 sm:p-6">
-      <form onSubmit={handleAddTask} className="mb-6" noValidate>
+      <form onSubmit={handleAddTask} className="mb-4" noValidate>
         <div className="flex gap-2">
           <input
             type="text"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="新しいタスクを入力..."
-            aria-label="新しいタスク名"
+            placeholder={t("board.newTaskPlaceholder")}
+            aria-label={t("board.newTaskLabel")}
             aria-invalid={Boolean(titleError)}
             aria-describedby="new-task-error"
             className="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-slate-800 dark:text-slate-100 shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
@@ -367,31 +407,90 @@ export default function KanbanBoard({ userId }: Props) {
             type="submit"
             className="shrink-0 rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white shadow-sm transition hover:bg-indigo-700"
           >
-            追加
+            {t("common.add")}
           </button>
         </div>
         <FieldError id="new-task-error" message={titleError} />
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 dark:text-slate-300">
+          <label className="flex items-center gap-2">
+            {t("board.priority")}
+            <select
+              value={newPriority}
+              onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
+              className={smallFieldClass}
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {t(`priority.${p}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            {t("board.dueDate")}
+            <input
+              type="date"
+              value={newDueDate}
+              onChange={(e) => setNewDueDate(e.target.value)}
+              className={smallFieldClass}
+            />
+          </label>
+        </div>
       </form>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold" aria-live="polite">
+          {overdueCount > 0 && (
+            <span className="rounded-full border border-red-300 bg-red-50 px-2.5 py-1 text-red-700 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-300">
+              {t("board.summaryOverdue", { count: overdueCount })}
+            </span>
+          )}
+          {dueTodayCount > 0 && (
+            <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300">
+              {t("board.summaryToday", { count: dueTodayCount })}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            {t("board.sortLabel")}
+            <select
+              value={sortMode}
+              onChange={(e) => handleSortChange(e.target.value as SortMode)}
+              className={smallFieldClass}
+            >
+              {SORT_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(m === "manual" ? "board.sortManual" : m === "priority" ? "board.sortPriority" : "board.sortDue")}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!isManual && (
+            <p className="text-xs text-slate-400 dark:text-slate-500">{t("board.sortHint")}</p>
+          )}
+        </div>
+      </div>
 
       {actionError && (
         <p role="alert" className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 px-4 py-2 text-sm text-red-600 dark:text-red-400">
-          {actionError}
+          {t(actionError)}
         </p>
       )}
 
       {fetchError ? (
         <div className="rounded-lg bg-red-50 dark:bg-red-500/10 px-4 py-4 text-sm text-red-600 dark:text-red-400">
-          <p className="mb-2">タスクの取得に失敗しました。</p>
+          <p className="mb-2">{t("board.fetchError")}</p>
           <button
             type="button"
             onClick={() => mutate()}
             className="rounded-md border border-red-200 dark:border-red-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
           >
-            再読み込み
+            {t("board.reload")}
           </button>
         </div>
       ) : isLoading ? (
-        <p className="text-slate-500 dark:text-slate-400">読み込み中...</p>
+        <p className="text-slate-500 dark:text-slate-400">{t("common.loading")}</p>
       ) : (
         <DndContext
           sensors={sensors}
@@ -402,8 +501,7 @@ export default function KanbanBoard({ userId }: Props) {
           onDragCancel={handleDragCancel}
           accessibility={{
             screenReaderInstructions: {
-              draggable:
-                "スペースキーでカードを持ち上げ、矢印キーで移動し、もう一度スペースキーで置きます。Esc キーで取り消します。",
+              draggable: t("board.dndInstructions"),
             },
           }}
         >
@@ -413,11 +511,13 @@ export default function KanbanBoard({ userId }: Props) {
                 key={status}
                 status={status}
                 droppableId={COLUMN_PREFIX + status}
-                tasks={columns[status]}
+                tasks={shownColumns[status]}
                 comments={comments}
                 currentUserId={userId}
+                draggable={isManual}
                 onToggleComplete={handleToggleComplete}
                 onDelete={handleDeleteTask}
+                onUpdate={saveTask}
                 onAddComment={handleAddComment}
                 onDeleteComment={handleDeleteComment}
               />
@@ -439,15 +539,16 @@ export default function KanbanBoard({ userId }: Props) {
           className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-800 px-4 dark:ring-1 dark:ring-slate-600 py-3 text-sm text-white shadow-lg"
         >
           <p className="flex-1">
-            「{lastDeleted.task.title}」を削除しました
-            {lastDeleted.commentCount > 0 && `（コメント${lastDeleted.commentCount}件も削除）`}
+            {t("board.deletedToast", { title: lastDeleted.task.title })}
+            {lastDeleted.commentCount > 0 &&
+              t("board.deletedToastComments", { count: lastDeleted.commentCount })}
           </p>
           <button
             type="button"
             onClick={() => handleUndoDelete(lastDeleted.task.id)}
             className="shrink-0 rounded-md px-2 py-1 font-semibold text-indigo-300 hover:bg-slate-700"
           >
-            元に戻す
+            {t("board.undo")}
           </button>
         </div>
       )}

@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation";
 import FieldError from "./FieldError";
 import PasswordChecklist from "./PasswordChecklist";
+import { msg, useI18n, type Msg } from "@/lib/i18n";
 
 type Props = {
   userId: string;
@@ -19,7 +20,7 @@ type Props = {
   hasPassword: boolean;
 };
 
-type Message = { kind: "ok" | "error"; text: string } | null;
+type Message = { kind: "ok" | "error"; text: Msg } | null;
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none";
@@ -36,6 +37,7 @@ function Section({
   message: Message;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <section className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm">
       <h2 className="mb-4 text-base font-bold text-slate-800 dark:text-slate-100">{title}</h2>
@@ -46,7 +48,7 @@ function Section({
             message.kind === "error" ? "bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400" : "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
           }`}
         >
-          {message.text}
+          {t(message.text)}
         </p>
       )}
       {children}
@@ -55,6 +57,7 @@ function Section({
 }
 
 export default function AccountSettings({ userId, email, displayName, hasPassword }: Props) {
+  const { t } = useI18n();
   return (
     <>
       <NameSection userId={userId} displayName={displayName} />
@@ -62,9 +65,9 @@ export default function AccountSettings({ userId, email, displayName, hasPasswor
       {hasPassword ? (
         <PasswordSection />
       ) : (
-        <Section title="パスワード" message={null}>
+        <Section title={t("login.password")} message={null}>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Googleでサインインしているため、パスワードは設定されていません。ログインには「Googleでサインイン」をお使いください。
+            {t("account.googleOnly")}
           </p>
         </Section>
       )}
@@ -77,9 +80,10 @@ function NameSection({ userId, displayName }: { userId: string; displayName: str
   // 表示名は非同期で読み込まれるため、未編集の間は最新の値に追従させる
   const [edited, setEdited] = useState<string | null>(null);
   const name = edited ?? displayName;
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Msg | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useI18n();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -96,21 +100,21 @@ function NameSection({ userId, displayName }: { userId: string; displayName: str
       .eq("id", userId);
     if (dbError) {
       setIsSubmitting(false);
-      setMessage({ kind: "error", text: "保存に失敗しました。もう一度お試しください" });
+      setMessage({ kind: "error", text: msg("common.saveError") });
       return;
     }
     await Promise.all([globalMutate(["profile", userId]), globalMutate(["board", userId])]);
     setIsSubmitting(false);
     setEdited(null);
-    setMessage({ kind: "ok", text: "表示名を変更しました" });
+    setMessage({ kind: "ok", text: msg("account.nameSaved") });
   }
 
   return (
-    <Section title="表示名" message={message}>
+    <Section title={t("login.displayName")} message={message}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="account-name" className={labelClass}>
-            表示名
+            {t("login.displayName")}
           </label>
           <input
             id="account-name"
@@ -124,7 +128,7 @@ function NameSection({ userId, displayName }: { userId: string; displayName: str
           <FieldError id="account-name-error" message={error} />
         </div>
         <button type="submit" disabled={isSubmitting} className={submitClass}>
-          {isSubmitting ? "保存中..." : "表示名を保存"}
+          {t(isSubmitting ? "common.saving" : "account.saveName")}
         </button>
       </form>
     </Section>
@@ -135,9 +139,10 @@ function NameSection({ userId, displayName }: { userId: string; displayName: str
 function EmailSection({ email }: { email: string }) {
   const [edited, setEdited] = useState<string | null>(null);
   const value = edited ?? email;
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Msg | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useI18n();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -146,7 +151,7 @@ function EmailSection({ email }: { email: string }) {
     setError(err);
     if (err) return;
     if (value.trim() === email) {
-      setMessage({ kind: "error", text: "現在と同じメールアドレスです" });
+      setMessage({ kind: "error", text: msg("account.sameEmail") });
       return;
     }
 
@@ -155,12 +160,9 @@ function EmailSection({ email }: { email: string }) {
     setIsSubmitting(false);
     if (authError) {
       if (authError.code === "email_exists") {
-        setError("このメールアドレスは既に登録されています");
+        setError(msg("validation.emailExists"));
       } else {
-        setMessage({
-          kind: "error",
-          text: "メールアドレスの変更に失敗しました。もう一度お試しください",
-        });
+        setMessage({ kind: "error", text: msg("account.emailError") });
       }
       return;
     }
@@ -168,20 +170,20 @@ function EmailSection({ email }: { email: string }) {
     if (data.user?.new_email) {
       setMessage({
         kind: "ok",
-        text: `確認メールを ${data.user.new_email} に送信しました。メール内のリンクを開くと変更が完了します`,
+        text: msg("account.emailConfirmSent", { email: data.user.new_email }),
       });
     } else {
       setEdited(null);
-      setMessage({ kind: "ok", text: "メールアドレスを変更しました" });
+      setMessage({ kind: "ok", text: msg("account.emailChanged") });
     }
   }
 
   return (
-    <Section title="メールアドレス" message={message}>
+    <Section title={t("login.email")} message={message}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="account-email" className={labelClass}>
-            メールアドレス
+            {t("login.email")}
           </label>
           <input
             id="account-email"
@@ -196,7 +198,7 @@ function EmailSection({ email }: { email: string }) {
           <FieldError id="account-email-error" message={error} />
         </div>
         <button type="submit" disabled={isSubmitting} className={submitClass}>
-          {isSubmitting ? "保存中..." : "メールアドレスを保存"}
+          {t(isSubmitting ? "common.saving" : "account.saveEmail")}
         </button>
       </form>
     </Section>
@@ -204,21 +206,25 @@ function EmailSection({ email }: { email: string }) {
 }
 
 // ---- パスワード ----
+type PasswordErrors = { current: Msg | null; password: Msg | null; confirm: Msg | null };
+const NO_PASSWORD_ERRORS: PasswordErrors = { current: null, password: null, confirm: null };
+
 function PasswordSection() {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [errors, setErrors] = useState({ current: "", password: "", confirm: "" });
+  const [errors, setErrors] = useState<PasswordErrors>(NO_PASSWORD_ERRORS);
   const [message, setMessage] = useState<Message>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useI18n();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setMessage(null);
-    const next = {
-      current: current ? "" : "現在のパスワードを入力してください",
+    const next: PasswordErrors = {
+      current: current ? null : msg("validation.currentRequired"),
       password: validatePassword(password),
-      confirm: confirm === password ? "" : "確認用のパスワードが一致しません",
+      confirm: confirm === password ? null : msg("validation.passwordMismatch"),
     };
     setErrors(next);
     if (next.current || next.password || next.confirm) return;
@@ -229,34 +235,28 @@ function PasswordSection() {
     setIsSubmitting(false);
     if (error) {
       if (error.code === "current_password_mismatch" || error.code === "invalid_credentials") {
-        setErrors({ current: "現在のパスワードが正しくありません", password: "", confirm: "" });
+        setErrors({ ...NO_PASSWORD_ERRORS, current: msg("validation.currentWrong") });
       } else if (error.code === "same_password") {
-        setErrors({ current: "", password: "以前と異なるパスワードを入力してください", confirm: "" });
+        setErrors({ ...NO_PASSWORD_ERRORS, password: msg("validation.samePassword") });
       } else if (error.code === "weak_password") {
-        setErrors({ current: "", password: PASSWORD_RULE_MESSAGE, confirm: "" });
+        setErrors({ ...NO_PASSWORD_ERRORS, password: PASSWORD_RULE_MESSAGE });
       } else {
-        setMessage({
-          kind: "error",
-          text: "パスワードを変更できませんでした。時間をおいてもう一度お試しください",
-        });
+        setMessage({ kind: "error", text: msg("account.passwordError") });
       }
       return;
     }
     setCurrent("");
     setPassword("");
     setConfirm("");
-    setMessage({
-      kind: "ok",
-      text: "パスワードを変更しました。次回から新しいパスワードでログインしてください",
-    });
+    setMessage({ kind: "ok", text: msg("account.passwordChanged") });
   }
 
   return (
-    <Section title="パスワード" message={message}>
+    <Section title={t("login.password")} message={message}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="account-current" className={labelClass}>
-            現在のパスワード
+            {t("account.currentPassword")}
           </label>
           <input
             id="account-current"
@@ -272,7 +272,7 @@ function PasswordSection() {
         </div>
         <div>
           <label htmlFor="account-password" className={labelClass}>
-            新しいパスワード
+            {t("reset.newPassword")}
           </label>
           <input
             id="account-password"
@@ -289,7 +289,7 @@ function PasswordSection() {
         </div>
         <div>
           <label htmlFor="account-confirm" className={labelClass}>
-            新しいパスワード（確認用）
+            {t("reset.confirmPassword")}
           </label>
           <input
             id="account-confirm"
@@ -304,7 +304,7 @@ function PasswordSection() {
           <FieldError id="account-confirm-error" message={errors.confirm} />
         </div>
         <button type="submit" disabled={isSubmitting} className={submitClass}>
-          {isSubmitting ? "変更中..." : "パスワードを変更"}
+          {t(isSubmitting ? "account.changing" : "account.changePassword")}
         </button>
       </form>
     </Section>

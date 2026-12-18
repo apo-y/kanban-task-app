@@ -9,6 +9,8 @@ import {
 import FieldError from "./FieldError";
 import PasswordChecklist from "./PasswordChecklist";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSelect from "./LanguageSelect";
+import { msg, useI18n, type Msg } from "@/lib/i18n";
 
 type Props = {
   email: string;
@@ -16,7 +18,7 @@ type Props = {
   onCancel: () => void;
 };
 
-type Errors = { password?: string; confirm?: string };
+type Errors = { password?: Msg | null; confirm?: Msg | null };
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none";
@@ -27,17 +29,17 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState<Msg | null>(null);
+  const { t } = useI18n();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setFormError("");
+    setFormError(null);
     const next: Errors = {
       password: validatePassword(password),
-      confirm:
-        confirm === password ? "" : "確認用のパスワードが一致しません",
+      confirm: confirm === password ? null : msg("validation.passwordMismatch"),
     };
     setErrors(next);
     if (next.password || next.confirm) return;
@@ -48,13 +50,11 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
 
     if (error) {
       if (error.code === "same_password") {
-        setErrors({ password: "以前と異なるパスワードを入力してください" });
+        setErrors({ password: msg("validation.samePassword") });
       } else if (error.code === "weak_password") {
         setErrors({ password: PASSWORD_RULE_MESSAGE });
       } else {
-        setFormError(
-          "パスワードを再登録できませんでした。時間をおいてもう一度お試しください",
-        );
+        setFormError(msg("reset.error"));
       }
       return;
     }
@@ -63,10 +63,13 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
 
   return (
     <main className="relative flex flex-1 items-center justify-center bg-white dark:bg-slate-950 p-6">
-      <ThemeToggle className="absolute right-4 top-4" />
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 shadow-sm">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageSelect />
+        <ThemeToggle />
+      </div>
+      <div className="mt-12 w-full max-w-sm rounded-2xl sm:mt-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 shadow-sm">
         <h1 className="mb-1 text-center text-2xl font-bold text-slate-800 dark:text-slate-100">
-          パスワードの再登録
+          {t("reset.title")}
         </h1>
 
         {isDone ? (
@@ -75,14 +78,14 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
               role="status"
               className="mt-6 mb-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
             >
-              新しいパスワードを登録しました。次回からは新しいパスワードでログインしてください。
+              {t("reset.done")}
             </p>
             <button
               type="button"
               onClick={onDone}
               className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700"
             >
-              タスクボードへ進む
+              {t("reset.toBoard")}
             </button>
           </>
         ) : (
@@ -94,19 +97,19 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                   <br />
                 </>
               )}
-              新しいパスワードを入力してください
+              {t("reset.prompt")}
             </p>
 
             {formError && (
               <p role="alert" className="mb-4 rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
-                {formError}
+                {t(formError)}
               </p>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <label htmlFor="new-password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  新しいパスワード
+                  {t("reset.newPassword")}
                 </label>
                 <input
                   id="new-password"
@@ -118,12 +121,12 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                   aria-describedby="new-password-rules new-password-error"
                   className={inputClass}
                 />
-                <FieldError id="new-password-error" message={errors.password ?? ""} />
+                <FieldError id="new-password-error" message={errors.password} />
                 <PasswordChecklist id="new-password-rules" password={password} />
               </div>
               <div>
                 <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  新しいパスワード（確認用）
+                  {t("reset.confirmPassword")}
                 </label>
                 <input
                   id="confirm-password"
@@ -135,14 +138,14 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                   aria-describedby="confirm-password-error"
                   className={inputClass}
                 />
-                <FieldError id="confirm-password-error" message={errors.confirm ?? ""} />
+                <FieldError id="confirm-password-error" message={errors.confirm} />
               </div>
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting ? "登録中..." : "パスワードを再登録"}
+                {t(isSubmitting ? "login.signingUp" : "reset.submit")}
               </button>
               <button
                 type="button"
@@ -150,7 +153,7 @@ export default function ResetPasswordScreen({ email, onDone, onCancel }: Props) 
                 disabled={isSubmitting}
                 className="w-full text-center text-sm text-slate-500 dark:text-slate-400 underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200 hover:underline disabled:opacity-50"
               >
-                再登録せずにログイン画面に戻る
+                {t("reset.cancel")}
               </button>
             </form>
           </>
