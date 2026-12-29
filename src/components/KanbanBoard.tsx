@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
 import { supabase } from "@/lib/supabase";
 import { fetchBoard, type BoardData } from "@/lib/board";
@@ -9,6 +9,14 @@ import TaskColumn from "./TaskColumn";
 
 type Props = {
   currentUser: User;
+};
+
+// 削除を取り消せる猶予時間。この間はDBから消さず、画面上だけ隠す。
+// そのためコメントも含めてそのまま復元できる。
+const UNDO_TIMEOUT_MS = 5000;
+
+type PendingDeletion = {
+  task: Task;
 };
 
 export default function KanbanBoard({ currentUser }: Props) {
@@ -21,8 +29,16 @@ export default function KanbanBoard({ currentUser }: Props) {
 
   const [newTaskText, setNewTaskText] = useState("");
   const [actionError, setActionError] = useState("");
+  const [pendingDeletions, setPendingDeletions] = useState<PendingDeletion[]>(
+    [],
+  );
+  const deleteTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const tasks = data?.tasks ?? [];
+  // 削除の猶予中はDBに残っているため、再取得（リアルタイム反映含む）で
+  // 戻ってきても画面には出さない
+  const pendingDeleteIds = new Set(pendingDeletions.map((p) => p.task.id));
+  const visibleTasks = tasks.filter((t) => !pendingDeleteIds.has(t.id));
   const comments = data?.comments ?? {};
   const errorMessage =
     actionError ||
@@ -58,6 +74,15 @@ export default function KanbanBoard({ currentUser }: Props) {
       supabase!.removeChannel(channel);
     };
   }, [currentUser.id, mutate]);
+
+  // アンマウント時は猶予中の削除タイマーを止める（タスクはDBに残る）
+  useEffect(() => {
+    const timers = deleteTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   async function handleAddTask(e: FormEvent) {
     e.preventDefault();
@@ -116,19 +141,74 @@ export default function KanbanBoard({ currentUser }: Props) {
     }
   }
 
-  async function handleDeleteTask(taskId: string) {
+  async function handleEditTask(task: Task, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || trimmed === task.text) return;
     setActionError("");
 
     mutate(
       (current): BoardData | undefined =>
         current && {
           ...current,
-          tasks: current.tasks.filter((t) => t.id !== taskId),
+          tasks: current.tasks.map((t) =>
+            t.id === task.id ? { ...t, text: trimmed } : t,
+          ),
         },
       { revalidate: false },
     );
 
-    const { error } = await supabase!.from("tasks").delete().eq("id", taskId);
+    const { error } = await supabase!
+      .from("tasks")
+      .update({ text: trimmed, updated_at: new Date().toISOString() })
+      .eq("id", task.id);
+
+    if (error) {
+      setActionError("タスクの編集に失敗しました: " + error.message);
+      mutate();
+    }
+  }
+
+  // 削除は即時実行せず、猶予時間の間トーストから取り消せるようにする。
+  // 猶予中はDBに残るので、コメントも含めてそのまま戻せる。
+  function handleDeleteTask(taskId: string) {
+    const task = visibleTasks.find((t) => t.id === taskId);
+    if (!task || deleteTimers.current.has(taskId)) return;
+    setActionError("");
+
+    setPendingDeletions((current) => [...current, { task }]);
+    const timer = setTimeout(() => {
+      void finalizeDeleteTask(task);
+    }, UNDO_TIMEOUT_MS);
+    deleteTimers.current.set(taskId, timer);
+  }
+
+  function handleUndoDelete(taskId: string) {
+    const timer = deleteTimers.current.get(taskId);
+    if (timer) clearTimeout(timer);
+    deleteTimers.current.delete(taskId);
+    setPendingDeletions((current) =>
+      current.filter((p) => p.task.id !== taskId),
+    );
+  }
+
+  async function finalizeDeleteTask(task: Task) {
+    const timer = deleteTimers.current.get(task.id);
+    if (timer) clearTimeout(timer);
+    deleteTimers.current.delete(task.id);
+    setPendingDeletions((current) =>
+      current.filter((p) => p.task.id !== task.id),
+    );
+
+    mutate(
+      (current): BoardData | undefined =>
+        current && {
+          ...current,
+          tasks: current.tasks.filter((t) => t.id !== task.id),
+        },
+      { revalidate: false },
+    );
+
+    const { error } = await supabase!.from("tasks").delete().eq("id", task.id);
     if (error) {
       setActionError("タスクの削除に失敗しました: " + error.message);
       mutate();
@@ -179,8 +259,8 @@ export default function KanbanBoard({ currentUser }: Props) {
     }
   }
 
-  const incompleteTasks = tasks.filter((t) => !t.completed);
-  const completedTasks = tasks.filter((t) => t.completed);
+  const incompleteTasks = visibleTasks.filter((t) => !t.completed);
+  const completedTasks = visibleTasks.filter((t) => t.completed);
 
   return (
     <main className="flex-1 p-6">
@@ -217,6 +297,7 @@ export default function KanbanBoard({ currentUser }: Props) {
             comments={comments}
             onToggleComplete={handleToggleComplete}
             onDelete={handleDeleteTask}
+            onEditTask={handleEditTask}
             onAddComment={handleAddComment}
             onDropTask={(taskId) => handleDropOnColumn(taskId, false)}
           />
@@ -227,9 +308,41 @@ export default function KanbanBoard({ currentUser }: Props) {
             comments={comments}
             onToggleComplete={handleToggleComplete}
             onDelete={handleDeleteTask}
+            onEditTask={handleEditTask}
             onAddComment={handleAddComment}
             onDropTask={(taskId) => handleDropOnColumn(taskId, true)}
           />
+        </div>
+      )}
+
+      {pendingDeletions.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2">
+          {pendingDeletions.map(({ task }) => (
+            <div
+              key={task.id}
+              role="status"
+              className="flex items-center gap-3 rounded-lg bg-slate-800 px-4 py-3 text-sm text-white shadow-lg"
+            >
+              <span className="max-w-64 truncate">
+                「{task.text}」を削除しました
+              </span>
+              <button
+                type="button"
+                onClick={() => handleUndoDelete(task.id)}
+                className="shrink-0 font-semibold text-indigo-300 transition hover:text-indigo-200"
+              >
+                元に戻す
+              </button>
+              <button
+                type="button"
+                onClick={() => void finalizeDeleteTask(task)}
+                aria-label="閉じて削除を確定する"
+                className="shrink-0 rounded-full px-1 text-slate-400 transition hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+          ))}
         </div>
       )}
     </main>

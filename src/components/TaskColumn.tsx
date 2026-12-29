@@ -11,6 +11,7 @@ type Props = {
   comments: Record<string, Comment[]>;
   onToggleComplete: (task: Task) => void;
   onDelete: (taskId: string) => void;
+  onEditTask: (task: Task, text: string) => void;
   onAddComment: (taskId: string, text: string) => void;
   onDropTask: (taskId: string) => void;
 };
@@ -22,6 +23,7 @@ export default function TaskColumn({
   comments,
   onToggleComplete,
   onDelete,
+  onEditTask,
   onAddComment,
   onDropTask,
 }: Props) {
@@ -72,6 +74,7 @@ export default function TaskColumn({
             comments={comments[task.id] ?? []}
             onToggleComplete={() => onToggleComplete(task)}
             onDelete={() => onDelete(task.id)}
+            onEdit={(text) => onEditTask(task, text)}
             onAddComment={(text) => onAddComment(task.id, text)}
           />
         ))}
